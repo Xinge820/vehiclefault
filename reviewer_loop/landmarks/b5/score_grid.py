@@ -25,7 +25,7 @@ def paired_weights(data):
     base=a.weights(len(ids))
     return {key:base[:,np.searchsorted(ids,d['id'])].copy() for key,d in data.items()}
 
-def evaluate(arms,seeds,dest,plan_only=False):
+def evaluate(arms,seeds,dest,plan_only=False,paired_draws=None):
     with np.load(HERE.parent/'b2/data/development.npz') as f:
         train=a.Surv.from_arrays(f['train_event'],f['train_u'])
     censor=CensoringDistributionEstimator().fit(train)
@@ -80,6 +80,8 @@ def evaluate(arms,seeds,dest,plan_only=False):
             np.testing.assert_allclose(val,means.loc[(key,arm),name],atol=1e-10)
             for ref in arms[:arms.index(arm)]:
                 prior,r=stats[ref,key][i]
+                if paired_draws is not None:
+                    paired_draws[key,arm,ref,name] = boot-r
                 lo,hi=np.quantile(boot-r,[.025,.975])
                 v=block.loc[arm,name]-block.loc[ref,name]
                 np.testing.assert_allclose(v.mean(),val-prior,atol=1e-10)

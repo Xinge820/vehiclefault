@@ -2,6 +2,8 @@
 
 ## Scania 随机检查时点实验
 
+[B6 新增 DeepSurv、DeepHit、Dynamic-DeepHit 与生存预测头对照](reviewer_loop/landmarks/b6/README.md)。三个额外检查日程上，DeepSurv、DeepHit、Dynamic-DeepHit 的平均主 C-index 分别为 0.73742、0.73569、0.73422。双流模型和 TimesNet 同时更新时序汇总后分别为 0.73585、0.73686，排序差异未得到配对区间支持。保留原默认实现。
+
 公开仓库包含实验代码和开发集汇总。数据、逐车预测、审稿材料和模型权重保留在本地。请在 Linux 或 WSL 中克隆，以保留相对符号链接。将 Scania 的训练数据置于 `datasets/scania`，冻结的 BGE-M3 置于 `checkpoints/shared/bge-m3`。下面的命令使用已安装 PyTorch、Transformers、scikit-survival、SciPy、pandas 和项目依赖的 CUDA 环境。
 
 在支持区间内为每辆车预分配检查年龄，按当时可见的最后 32 条记录预测后续 120 个运行单位的维修风险。训练、验证和独立留出按车辆分开。B2 每车安排一次，B3 仅在训练期间轮换检查日程。双流候选保持 Global 跨片段、Local 片段内汇总的结构。原日程用于选轮，以下结果仅限开发集。
