@@ -4,6 +4,8 @@
 
 **返修统一使用 [120 单位限制平均剩余时间](reviewer_loop/landmarks/rul.md)。** 从计划检查时点起对生存曲线积分，保留窗外概率。主排序用该时间的负值。时间误差只在窗内已观测到维修的车辆上计算。下方 `scripts/test.sh scania` 只复现历史表 8，不生成返修版结果。
 
+[B13 形态 Teacher 与文本原型](reviewer_loop/semantic/shape_router/landmark/README.md)将十项历史量投影到车辆查询，保留 B10 双流和 Top-1。六种子全体 C 为 0.74949，B10 与 TimesNet 分别为 0.74996、0.74302。中组六次均低于 B10。等时间格取样下，E1 的后续轨迹比 E2 更直，直接规则也有相近结果。新实现可选，保留 B10 开发候选。[训练与复核](reviewer_loop/semantic/shape_router/landmark/protocol.md)
+
 [B12 中等历史下的双流分工](reviewer_loop/landmarks/b12/README.md)仅平滑 Global 的片内读数，Local 保留原有末端加权。六种子中组 C 为 0.72914，B10 与 TimesNet 分别为 0.72757、0.72586。全体 C 为 0.75024 对 TimesNet 的 0.74302。排序优势未达到显著，短组出现回落，保留 B10 候选。[交叉回放与复核](reviewer_loop/landmarks/b12/protocol.md)
 
 [B11 第一套平移日程诊断与六种子重训](reviewer_loop/landmarks/b11/README.md)发现第一套的排序损失集中在部分中等历史车辆。给双流和 TimesNet 同时调整输入幅度后，三套平均 C 为 0.74981 对 0.74171，六个种子均领先，四项校正后 p = 0.427。第一套仍落后 0.00516，保留 B10 候选。[车对追踪](reviewer_loop/landmarks/b11/diagnosis.md) · [复核命令](reviewer_loop/landmarks/b11/protocol.md)

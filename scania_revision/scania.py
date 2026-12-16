@@ -66,6 +66,20 @@ class ScaniaSurvival(ScaniaFaultModel):
         alpha_sample=(alpha*valid.unsqueeze(-1)).sum(1)/valid.sum(1,keepdim=True).clamp_min(1)
         importance=alpha.squeeze(-1).masked_fill(~valid,float('-inf'))
         proxy=(seq*importance.detach().softmax(1).unsqueeze(-1)).sum(1)
+        # Optional E12 residual. The teacher target never enters retrieval.
+        context=kwargs.get('shape_context')
+        shape_target=kwargs.get('shape_target')
+        if hasattr(self,'shape_query'):
+            if context is None or context.shape!=(len(X),self.shape_query.in_features):
+                raise ValueError('A matching shape_context is required for each window')
+            if self.training and shape_target is None:
+                raise ValueError('Shape supervision requires shape_target in training')
+            if shape_target is not None and (shape_target.shape!=(len(X),) or shape_target.dtype!=torch.long):
+                raise ValueError('Expected one int64 shape_target per window')
+            with torch.autocast(device_type=proxy.device.type,enabled=False):
+                proxy=proxy.float()+self.shape_query(context.float())
+        elif context is not None or shape_target is not None:
+            raise ValueError('Install the shape query before passing shape inputs')
         enc=self.sem_encoder(proxy,raw_x=X,alpha=alpha_sample.detach())
         probs=enc['final_prob']
         sem=enc['z_sem'][:,None,:].expand(-1,X.size(1),-1)
@@ -76,7 +90,7 @@ class ScaniaSurvival(ScaniaFaultModel):
         features=self.moe.forward_routed(fused.flatten(0,1),p).reshape(len(X),X.size(1),-1)
         weights=importance.softmax(1)
         pooled=(features*weights.unsqueeze(-1)).sum(1)
-        teacher=enc['teacher_target']
+        teacher=shape_target if hasattr(self,'shape_query') else enc['teacher_target']
         out=dict(hazard_logits=self.head_hazard(pooled),top1=enc['top1'],teacher_target=teacher,
                  expert_probs=probs,alpha=alpha_sample,pool_weights=weights)
         if self.training:
