@@ -1,0 +1,9 @@
+band,kind,unique,rows,one,two,three
+all,observed,3492,8877,397,805,2290
+all,repaired,276,491,104,129,43
+short,observed,1170,1657,779,295,96
+short,repaired,45,56,35,9,1
+middle,observed,2490,3235,1782,671,37
+middle,repaired,143,173,114,28,1
+long,observed,2297,3985,943,1020,334
+long,repaired,186,262,117,62,7
