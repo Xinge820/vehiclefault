@@ -2,6 +2,8 @@
 
 ## Scania 随机检查时点实验
 
+[B22 语义调制与片段门控](reviewer_loop/semantic/shape_router/landmark/modulation/README.md)六种子 FiLM 主 C 为 0.75328，原 TimesNet 为 0.74302，七项校正 p = 0.147。相对同预算普通续训高 0.00038。片段门控未进一步提高主 C，E1 中等历史组内排序仍未改善。保留原融合。
+
 [B21 语义与时序融合](reviewer_loop/semantic/shape_router/landmark/fusion/README.md)固定专家后，组内交换车辆语义向量只改变约 0.08% 可比车对的排序得分。放大车间语义差异后，六种子全体 C 为 0.75289，普通联合续训为 0.75290。保留原融合。
 
 [B20 端到端联合续训和专家梯度协调](reviewer_loop/semantic/shape_router/landmark/joint/README.md)从六套 B16 权重出发，更新双流、共享层、语义投影、LoRA 和生存头。主方案全体 C 为 0.75284，原 TimesNet 为 0.74302，三项校正 p = 0.124。共享梯度冲突减少，E1 中等历史组内排序未稳定改善。保留 B16。
