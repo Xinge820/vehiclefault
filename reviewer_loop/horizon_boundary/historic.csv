@@ -1,0 +1,4 @@
+split,horizon,n,events,max_time,max_event,at_event,at_censor,above_event,above_censor,changed_time,changed_flag,in_window_events,last_left,last_edge,changed_bin,after_horizon,at_or_after_outcome,last_count_diff
+train_vids,510.0,16485,1590,510.0,482.0,0,1,0,0,0,0,1590,385.6160000000001,510.001,0,0,0,14895
+selection_val_vids,510.0,3532,341,504.8,454.0,0,0,0,0,0,0,341,385.6160000000001,510.001,0,0,0,3191
+survival_test_vids,510.0,3533,341,497.8,455.0,0,0,0,0,0,0,341,385.6160000000001,510.001,0,0,0,3192

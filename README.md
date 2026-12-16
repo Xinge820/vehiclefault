@@ -2,6 +2,10 @@
 
 ## Scania 随机检查时点实验
 
+[R5.4c 时域上界核验](reviewer_loop/horizon_boundary/README.md)核对 12 份历史预处理器。总时长在 510 以内，补上行政性右删失规则后，23,550 辆车的时间、事件和分箱均不变。按检查后 120 步预测的实验另列。
+
+[B26 共同风险监督与 TimesNet 同批次续训](reviewer_loop/semantic/shape_router/landmark/base_target/README.md)六种子主候选 C 为 0.75269，原 TimesNet 为 0.74302，七项校正 p = 0.134。两种模型增加辅助监督后中组先维修方向均下降。保留原实现。
+
 [B25 共享任务层的学习率与专家分工](reviewer_loop/semantic/shape_router/landmark/base_rate/README.md)以六个种子检验降低学习率、冻结 MLP，并单列将专家共同修正移入 Base 的初始化。前两种设置全体 C 为 0.75281、0.75280，普通续训为 0.75290。两种设置的 IBS 均改善，窗内维修时间 RMSE 均增加。
 
 [B24 共享任务头和专家修正](reviewer_loop/semantic/shape_router/landmark/shared_base/README.md)六种子对照。直接监督 Base 后全体 Base C 比普通续训高 0.000343，完整预测 C 低 0.000020。保留共享层和原损失。
