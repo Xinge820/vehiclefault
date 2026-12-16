@@ -2,6 +2,8 @@
 
 ## Scania 随机检查时点实验
 
+[B14 形态分组与 E0 专家](reviewer_loop/semantic/shape_router/landmark/e0/README.md)在 B13 上只重估原有 LoRA 参数。六种子全体 C 为 0.75226，原 TimesNet 为 0.74302，均值领先但六项校正后 p = 0.236。E0 在本组的相对损失改善，其他两组也能从它受益，三组分别具备专长的证据仍不足。作为可选开发候选保留。[实现与复现](reviewer_loop/semantic/shape_router/landmark/e0/protocol.md)
+
 **返修统一使用 [120 单位限制平均剩余时间](reviewer_loop/landmarks/rul.md)。** 从计划检查时点起对生存曲线积分，保留窗外概率。主排序用该时间的负值。时间误差只在窗内已观测到维修的车辆上计算。下方 `scripts/test.sh scania` 只复现历史表 8，不生成返修版结果。
 
 [B13 形态 Teacher 与文本原型](reviewer_loop/semantic/shape_router/landmark/README.md)将十项历史量投影到车辆查询，保留 B10 双流和 Top-1。六种子全体 C 为 0.74949，B10 与 TimesNet 分别为 0.74996、0.74302。中组六次均低于 B10。等时间格取样下，E1 的后续轨迹比 E2 更直，直接规则也有相近结果。新实现可选，保留 B10 开发候选。[训练与复核](reviewer_loop/semantic/shape_router/landmark/protocol.md)
