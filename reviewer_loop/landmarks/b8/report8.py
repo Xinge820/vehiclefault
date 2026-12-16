@@ -55,8 +55,8 @@ def verify(arms,seeds):
     return pd.DataFrame(rows)
 
 
-def family(paired,draws,arms):
-    tab=paired[paired.arm.isin(arms)&(paired.control=='TimesNet7')&
+def family(paired,draws,arms,control='TimesNet7'):
+    tab=paired[paired.arm.isin(arms)&(paired.control==control)&
                paired.schedule.isin(['plan','shift_mean'])].copy()
     assert len(tab)==8*len(arms)
     x=np.stack([draws[r.schedule,r.arm,r.control,r.metric] for r in tab.itertuples()])

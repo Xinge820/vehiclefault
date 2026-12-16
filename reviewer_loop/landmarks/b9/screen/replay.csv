@@ -1,0 +1,9 @@
+arm,seed,schedule,max_curve_diff
+DualLevels,42,plan,0.0
+DualLevels,42,shift1,0.0
+DualLevels,42,shift2,0.0
+DualLevels,42,shift3,0.0
+TimesLevels,42,plan,0.0
+TimesLevels,42,shift1,0.0
+TimesLevels,42,shift2,0.0
+TimesLevels,42,shift3,0.0

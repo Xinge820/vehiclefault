@@ -1,0 +1,3 @@
+arm,seed,epoch,epochs,params,replay,best
+DualLevels,42,11,12,6499985,0.0,0.7987039691323307
+TimesLevels,42,6,9,9466058,0.0,0.7766780968969041

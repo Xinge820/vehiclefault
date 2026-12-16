@@ -2,7 +2,9 @@
 
 ## Scania 随机检查时点实验
 
-**返修统一使用 [120 单位限制平均剩余时间](reviewer_loop/landmarks/rul.md)。** 从计划检查时点起对生存曲线积分，保留窗外概率。主排序用该时间的负值。时间误差只在窗内已观测到维修的车辆上计算。当前比较运行 `python reviewer_loop/landmarks/b8/report8.py --extra`。下方 `scripts/test.sh scania` 只复现历史表 8，不生成返修版结果。
+**返修统一使用 [120 单位限制平均剩余时间](reviewer_loop/landmarks/rul.md)。** 从计划检查时点起对生存曲线积分，保留窗外概率。主排序用该时间的负值。时间误差只在窗内已观测到维修的车辆上计算。下方 `scripts/test.sh scania` 只复现历史表 8，不生成返修版结果。
+
+[B9 四轮参数平均](reviewer_loop/landmarks/b9/README.md)同时优化双流和 TimesNet。三个平移日程平均主 C 为 0.74791 对 0.74415，三个种子均领先，车辆配对 95% 区间仍跨零。相对 B8，双流 IBS 降低 0.00040，窗内维修时间 RMSE 增加 0.35。保留为开发候选，未更改默认配置。可用 `python reviewer_loop/landmarks/b9/verify_tables.py` 核对公开汇总，完整复算见[训练和复核](reviewer_loop/landmarks/b9/protocol.md)。
 
 [B8 双流时间加权与初始化](reviewer_loop/landmarks/b8/README.md)保留语义模块、输入和评价协议。三个额外日程上，Start 的主 C-index 为 0.74528，原 TimesNet7 为 0.74092，配对差异未达显著。窗内维修时间 RMSE 从 60.80 降到 58.80，三个种子均改善。Start 的总体风险偏高，IBS 略高。另列同样调整预测头初值的 TimesNet 对照。原日程用于选轮，独立留出未参与。
 

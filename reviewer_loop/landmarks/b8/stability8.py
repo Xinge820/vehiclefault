@@ -4,11 +4,10 @@ import numpy as np
 import pandas as pd
 
 
-def run(arms,dest):
+def run(arms,dest,ref='TimesNet7',root=HERE):
     data={k:grid.get(k) for k in KEYS}
     weights=grid.paired_weights(data)
     original=pd.read_csv(dest/'matched.csv')
-    ref='TimesNet7'
     # Keep resampling coupled between all models, metrics and calendars.
     n=next(iter(weights.values())).shape[0]
     rng=np.random.default_rng(8134)
@@ -23,7 +22,7 @@ def run(arms,dest):
             wm=w[:,mask]
             samples=[]
             for seed in SEEDS:
-                with np.load(HERE/'predictions'/arm/f'run{seed}'/(key+'.npz')) as p:
+                with np.load(root/'predictions'/arm/f'run{seed}'/(key+'.npz')) as p:
                     np.testing.assert_array_equal(d['id'],p['id'])
                     np.testing.assert_array_equal(d['age'],p['age'])
                     mu=grid.a.areas(p['S'],grid.a.END)[1]
