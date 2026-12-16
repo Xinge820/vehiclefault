@@ -2,6 +2,8 @@
 
 ## Scania 随机检查时点实验
 
+[B23 同组内维修排序和语义调制](reviewer_loop/semantic/shape_router/landmark/risk_alignment/README.md)在原拼接、FiLM 上分别验证一条训练期排序约束。六种子 RankFiLM 全体 C 为 0.75332，TimesNet 为 0.74302，九项校正 p = 0.184。相对 FiLM，E1 中组 99.3% 的窗口预测时间提前，组内 C 未提高。保留默认实现。
+
 [B22 语义调制与片段门控](reviewer_loop/semantic/shape_router/landmark/modulation/README.md)六种子 FiLM 主 C 为 0.75328，原 TimesNet 为 0.74302，七项校正 p = 0.147。相对同预算普通续训高 0.00038。片段门控未进一步提高主 C，E1 中等历史组内排序仍未改善。保留原融合。
 
 [B21 语义与时序融合](reviewer_loop/semantic/shape_router/landmark/fusion/README.md)固定专家后，组内交换车辆语义向量只改变约 0.08% 可比车对的排序得分。放大车间语义差异后，六种子全体 C 为 0.75289，普通联合续训为 0.75290。保留原融合。
