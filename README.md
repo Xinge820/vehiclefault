@@ -2,6 +2,8 @@
 
 ## Scania 随机检查时点实验
 
+[B25 共享任务层的学习率与专家分工](reviewer_loop/semantic/shape_router/landmark/base_rate/README.md)以六个种子检验降低学习率、冻结 MLP，并单列将专家共同修正移入 Base 的初始化。前两种设置全体 C 为 0.75281、0.75280，普通续训为 0.75290。两种设置的 IBS 均改善，窗内维修时间 RMSE 均增加。
+
 [B24 共享任务头和专家修正](reviewer_loop/semantic/shape_router/landmark/shared_base/README.md)六种子对照。直接监督 Base 后全体 Base C 比普通续训高 0.000343，完整预测 C 低 0.000020。保留共享层和原损失。
 
 [B23 同组内维修排序和语义调制](reviewer_loop/semantic/shape_router/landmark/risk_alignment/README.md)在原拼接、FiLM 上分别验证一条训练期排序约束。六种子 RankFiLM 全体 C 为 0.75332，TimesNet 为 0.74302，九项校正 p = 0.184。相对 FiLM，E1 中组 99.3% 的窗口预测时间提前，组内 C 未提高。保留默认实现。
