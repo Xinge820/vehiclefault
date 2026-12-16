@@ -2,6 +2,8 @@
 
 ## Scania 随机检查时点实验
 
+[B18 中等历史先维修的排序诊断](reviewer_loop/semantic/shape_router/landmark/medium/README.md)显示，61,400 次车对比较中只有 38 辆不同的较早维修车。六种子主方案 C 为 0.75289，原 TimesNet 为 0.74302，校正 p = 0.087。12 种 E1 更新均未同时改善两个方向。保留 B16。
+
 [B17 中长历史的风险可比性](reviewer_loop/semantic/shape_router/landmark/length/README.md)只更新 E1。六种子直接跨长度训练在中等历史先维修的方向提高 0.56 个百分点，反方向降低 0.30 个百分点，未稳定提高双向交叉 C。保留 B16。
 
 [B16 共享表示与 E1 预测信息](reviewer_loop/semantic/shape_router/landmark/retention/README.md)保留双流与语义 Top-1。六种子主 C 为 0.75259，原 TimesNet 为 0.74302，三项校正 p = 0.096。分组选择时间修正后，互换 E1、E2 的平均 NLL 增加 0.000408。共享层单独改动的排序增益未确认，E1 组内排序仍落后。[复核](reviewer_loop/semantic/shape_router/landmark/retention/protocol.md)
