@@ -1,3 +1,8 @@
+"""Historical Table 8 and downstream classification replay only.
+
+For revised Scania RUL metrics use scania_revision.rul and the B8 reporter.
+This archived decoder must not supply RUL numbers for planned inspections.
+"""
 from __future__ import annotations
 import argparse
 import os

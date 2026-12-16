@@ -6,9 +6,11 @@ from scipy.integrate import trapezoid
 from sksurv.util import Surv
 from sksurv.metrics import integrated_brier_score
 import hashlib,json
+import sys
 ROOT=Path(__file__).resolve().parent
+sys.path.append(str(ROOT.parents[2]))
+from scania_revision.rul import END, HORIZON, restricted_mean, event_mask
 SEEDS=[42,1,2]
-END=np.arange(12.,121.,12.)
 
 def areas(S,edges):
     assert np.isfinite(S).all() and (S>=0).all() and (S<=1).all() and (np.diff(S,axis=1)<=0).all()
@@ -20,11 +22,9 @@ def areas(S,edges):
         pct=(t-grid[k-1])/(grid[k]-grid[k-1])
         return curve[:,k-1]*(1-pct)+curve[:,k]*pct
     mass=-np.diff(curve,axis=1)
-    mu=trapezoid(curve,grid,axis=1)
+    mu=restricted_mean(S,edges,horizon=edges[-1])
     np.testing.assert_allclose(mu,mass@((grid[1:]+grid[:-1])/2)+edges[-1]*S[:,-1])
-    k=grid.searchsorted(120.)
-    s120=interp(120.)
-    mu120=trapezoid(np.c_[curve[:,:k],s120],np.r_[grid[:k],120.],axis=1)
+    mu120=mu if edges[-1]==HORIZON else restricted_mean(S,edges)
     return mu,mu120,np.column_stack([interp(t) for t in END])
 
 def matrices(u,e,h=120,enter=None):

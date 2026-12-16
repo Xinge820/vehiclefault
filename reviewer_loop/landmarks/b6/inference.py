@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import numpy as np
 import torch
-from data_b6 import HERE, SEEDS
+from data_b6 import HERE, SEEDS, a
 from train_survival import MODELS, curves
 from survival_models import summary
 from fit_heads import ARMS, predict, logits
@@ -59,4 +59,4 @@ if __name__=='__main__':
         else:
             S = calibrate(args.name[:-3],args.seed,f['S'])
     with args.output.open('xb') as out:
-        np.savez(out,S=S,risk120=1-S[:,-1],rmst120=6*(1+2*S[:,:-1].sum(1)+S[:,-1]))
+        np.savez(out,S=S,risk120=1-S[:,-1],rmst120=a.restricted_mean(S))

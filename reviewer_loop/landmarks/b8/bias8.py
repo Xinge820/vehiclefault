@@ -6,7 +6,7 @@ import numpy as np
 
 def inspect(key,seed,arms):
     d=grid.get(key)
-    hits=d['event']&(d['u']<=120)
+    hits=grid.a.event_mask(d['u'],d['event'])
     out=[]
     for arm in ['TimesNet7',*arms]:
         with np.load(HERE/'predictions'/arm/f'run{seed}'/(key+'.npz')) as p:

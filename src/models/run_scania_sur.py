@@ -369,17 +369,7 @@ def evaluate_survival_metrics(model, loader, device, mode="val"):
         if "alpha" in out and out["alpha"] is not None:
             alpha_vals.extend(out["alpha"].view(-1).detach().cpu().numpy())
 
-        # Risk 计算 (尾部修正口径, 与 eval4downstream.py 一致)
-        h = torch.sigmoid(out["hazard_logits"])
-        h = torch.clamp(h, min=1e-7, max=1.0 - 1e-7)
-        log_S = torch.cumsum(torch.log(1 - h), dim=1)
-        pad = torch.zeros(h.size(0), 1, device=device)
-        log_f = torch.log(h) + torch.cat([pad, log_S[:, :-1]], dim=1)
-        f_prob = torch.exp(log_f)
-
-        S_last = torch.exp(log_S[:, -1])
-        E_T = (f_prob * bin_centers.unsqueeze(0)).sum(dim=1) + S_last * T_max_eval
-        risk = -E_T
+        risk = -calculate_expected_time(out["hazard_logits"],bin_centers,T_max=T_max_eval)
 
         all_time.append(Y.detach().cpu())
         all_event.append(delta.detach().cpu())

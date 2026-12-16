@@ -18,7 +18,7 @@ def run(arms,dest):
         blocks=[]
         for key,d in data.items():
             u,e=d['u'],d['event']
-            mask=e&(u<=120)
+            mask=grid.a.event_mask(u,e)
             w=weights[key]
             wm=w[:,mask]
             samples=[]

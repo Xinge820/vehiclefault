@@ -41,7 +41,7 @@ class Model:
         if ((raw[:,1:,0]<raw[:,:-1,0])&m[:,1:]).any():
             raise ValueError('Expected chronological input')
         S,route,_=b.dual.b.evaluate(self.net,canonicalize(raw,m),self.offset)
-        return dict(S=S,route=route,risk120=1-S[:,-1],rmst120=6*(1+2*S[:,:-1].sum(1)+S[:,-1]))
+        return dict(S=S,route=route,risk120=1-S[:,-1],rmst120=b.a.restricted_mean(S))
 
 
 def equal_weights(x):

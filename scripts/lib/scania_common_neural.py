@@ -2,6 +2,10 @@
 from functools import lru_cache
 import importlib.util
 import sys
+from pathlib import Path
+
+sys.path.append(str(Path(__file__).resolve().parents[2]))
+from scania_revision.rul import restricted_mean, residual_curve
 
 import numpy as np
 import pandas as pd
@@ -72,7 +76,7 @@ def _baseline_dataset(prep_file, split, project, ids, landmarks):
 
 @torch.inference_mode()
 def predict(entry, ids, base, archive, project, device, *, landmarks=None):
-    """Return {vehicle_id: (expected absolute life, survival at upper bin edges)}, plus all edges."""
+    """Return {vehicle_id: (restricted absolute life, survival at upper bin edges)}, plus all edges."""
     ids = tuple(sorted(map(int, ids)))
     if not ids or len(set(ids)) != len(ids):
         raise ValueError('Common evaluation needs nonempty, unique vehicle IDs')
@@ -101,7 +105,6 @@ def predict(entry, ids, base, archive, project, device, *, landmarks=None):
     if len(ds) != len(ids):
         raise ValueError('Expected exactly one last-observation sequence per vehicle')
     loader = DataLoader(ds, batch_size=64, shuffle=False, collate_fn=collate)
-    centers = torch.as_tensor((edges[:-1] + edges[1:]) / 2, device=device, dtype=torch.float32)
     predictions = {}
     for batch in loader:
         x, mask = (tensor.to(device) for tensor in batch[:2])
@@ -110,28 +113,9 @@ def predict(entry, ids, base, archive, project, device, *, landmarks=None):
             raise ValueError('Temporal dataset returned different vehicle IDs')
         output = model(x, padding_mask=mask, raw_x=x) if primary else model(x, padding_mask=mask)
         logits = output['hazard_logits']
-        if landmarks is not None and not primary:
-            # Preserve each archived decoder (tail mass or normalized in-grid mass).
-            log_survival = torch.cumsum(-torch.nn.functional.softplus(logits), dim=1)
-            survival = log_survival.exp()
-            log_previous = torch.cat([torch.zeros_like(logits[:, :1]), log_survival[:, :-1]], dim=1)
-            mass = (log_previous - torch.nn.functional.softplus(-logits)).exp()
-            if entry['evaluator'] == 'tail':
-                life = (mass * centers).sum(1) + survival[:, -1] * ds.T_max
-            elif entry['evaluator'] == 'conditional':
-                mass = mass / (mass.sum(1, keepdim=True) + 1e-8)
-                life = (mass * centers).sum(1)
-            else:
-                raise ValueError(f"Unknown temporal decoder: {entry['evaluator']}")
-        else:
-            hazard = logits.sigmoid().clamp(1e-7, 1 - 1e-7)
-            survival = torch.cumprod(1 - hazard, dim=1)
-            previous = torch.cat([torch.ones_like(survival[:, :1]), survival[:, :-1]], dim=1)
-            mass = hazard * previous
-            mass = mass / (mass.sum(1, keepdim=True) + 1e-8)
-            life = (mass * centers).sum(1)
-        life = life.cpu().numpy()
-        curves = survival.cpu().numpy()
+        # Never select the point estimator from an archived model's evaluator tag.
+        curves = torch.nn.functional.logsigmoid(-logits.double()).cumsum(1).exp().cpu().numpy()
+        life = restricted_mean(curves,edges[1:],horizon=edges[-1])
         for vid, lifetime, curve in zip(batch_ids, life, curves):
             predictions[vid] = (float(lifetime), curve)
     return predictions, np.asarray(edges)
@@ -144,8 +128,9 @@ def random_rul(entries, project, archive, cohort, device):
     landmarks = tuple(zip(ordered['idx'].astype(int), ordered['last'].astype(float)))
     result = {}
     for entry in entries:
-        forecasts, _ = predict(entry, ids, archive/'baseline/scania', archive, project, device,
+        forecasts, edges = predict(entry, ids, archive/'baseline/scania', archive, project, device,
                                landmarks=landmarks)
-        life = np.asarray([forecasts[vid][0] for vid in cohort.index])
-        result[entry['model']] = np.maximum(life - cohort['last'].to_numpy(), 0.0)
+        absolute = np.stack([forecasts[vid][1] for vid in cohort.index])
+        residual = residual_curve(absolute,edges[1:],cohort['last'].to_numpy())
+        result[entry['model']] = restricted_mean(residual)
     return result

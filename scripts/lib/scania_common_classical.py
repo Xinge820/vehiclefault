@@ -4,6 +4,9 @@ from functools import lru_cache
 from pathlib import Path
 import sys
 
+sys.path.append(str(Path(__file__).resolve().parents[2]))
+from scania_revision.rul import restricted_mean, END
+
 import joblib
 import numpy as np
 import torch
@@ -61,7 +64,7 @@ def _calibrated_survival(replay, name, model, train, features, delays, n_held_ou
 
 
 def predict(entry, ids, cache, grid):
-    """Return vehicle ID -> (formula-A absolute mean, absolute survival on grid[1:])."""
+    """Return vehicle ID -> (restricted absolute mean, absolute survival on grid[1:])."""
     replay = _replay_module()
     seed = int(entry["seed"])
     cache = Path(cache)
@@ -85,10 +88,7 @@ def predict(entry, ids, cache, grid):
     if (not np.isfinite(survival).all() or np.any((survival < 0) | (survival > 1))
             or np.any(np.diff(survival, axis=1) > 1e-10)):
         raise ValueError(f"{name}: invalid survival probabilities")
-    mass = -np.diff(np.column_stack((np.ones(len(ids)), survival)), axis=1)
-    total = mass.sum(axis=1)
-    lifetime = np.full(len(ids), np.nan)
-    np.divide(mass @ ((grid[1:] + grid[:-1]) / 2), total, out=lifetime, where=total > 0)
+    lifetime = restricted_mean(survival,grid[1:],horizon=grid[-1])
     return {vid: (float(lifetime[i]), survival[i]) for i, vid in enumerate(ids)}
 
 
@@ -116,10 +116,7 @@ def random_rul(entries, project, archive, cohort, tmp):
         # At the first reading a prefix-only rolling standard deviation has no second row to bfill from.
         counters = len(snapshots.prep.COUNTER_COLS)
         features[cohort["idx"].to_numpy() == 0, -2*counters:-counters] = 0
-    # One residual-time integration grid from training data for all four survival models.
-    with np.load(cache / "42_train.npz") as training_reference:
-        grid = np.linspace(0, float(training_reference["t"].max()), 100)
-    delays = np.broadcast_to(grid, (len(ids), len(grid)))
+    delays = np.broadcast_to(END, (len(ids), len(END)))
     predictions = {}
     for entry in entries:
         seed, name = int(entry["seed"]), entry["model"]
@@ -133,5 +130,5 @@ def random_rul(entries, project, archive, cohort, tmp):
         if (not np.isfinite(survival).all() or np.any((survival < 0) | (survival > 1))
                 or np.any(np.diff(survival, axis=1) > 1e-10)):
             raise ValueError(f"{name}: invalid random-landmark survival probabilities")
-        predictions[name] = np.trapz(survival, grid, axis=1)
+        predictions[name] = restricted_mean(survival)
     return predictions

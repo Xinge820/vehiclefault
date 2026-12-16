@@ -5,7 +5,7 @@ import argparse
 import json
 import numpy as np
 import torch
-from data7 import BASE, HERE, KEYS, SEEDS, old
+from data7 import BASE, HERE, KEYS, SEEDS, old, a
 from fit7 import D, SGS, TIMES, numeric, attach, ts, dual
 from train_survival import MODELS, curves, summary
 from scania import canonicalize
@@ -95,7 +95,7 @@ class Model:
                 s = torch.cat([summary(v,b) for v,b in zip(raw.split(512),m.split(512))])
                 d = dict(s=((s-self.mu)/self.sd).clamp(-5,5),m=m)
             S = curves(self.net,d,self.offset,self.arm=='DeepSurv',dynamic)
-        out.update(S=S,risk120=1-S[:,-1],rmst120=6*(1+2*S[:,:-1].sum(1)+S[:,-1]))
+        out.update(S=S,risk120=1-S[:,-1],rmst120=a.restricted_mean(S))
         return out
 
 

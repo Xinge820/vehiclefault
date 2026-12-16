@@ -247,33 +247,25 @@ def discrete_survival_nll_pure(
     return nll
 
 
-def calculate_expected_time(hazard_logits, bin_centers, T_max=None):
-    """
-    从 Hazard Logits 计算期望时间 E[T]
-    Args:
-        hazard_logits: (B, K)
-        bin_centers: (K,) 分箱的时间中心点
-        T_max: 若给定, 使用尾部修正口径
-               E[T] = Σ P(T=t_k)*t_k + P(T>T_max)*T_max  (与 eval4downstream.py 一致)
-               若为 None, 使用旧口径 (归一化 pmf, 仅用作向后兼容)
-    Returns:
-        expected_time: (B,)
-    """
-    h = torch.sigmoid(hazard_logits)
-    h = torch.clamp(h, min=1e-7, max=1.0 - 1e-7)
+def calculate_expected_time(hazard_logits, bin_centers, T_max):
+    """Bounded time from the grid origin. Keep the full survivor mass at T_max."""
+    centers = torch.as_tensor(bin_centers,device=hazard_logits.device)
+    if (hazard_logits.ndim != 2 or centers.shape != hazard_logits.shape[1:]
+            or not centers.numel() or not torch.isfinite(centers).all()
+            or not (0 < centers[0] and centers[-1] <= float(T_max) < float('inf'))
+            or (centers[1:] < centers[:-1]).any()):
+        raise ValueError("Expected one ordered midpoint per bin and a finite horizon")
+    z = hazard_logits if hazard_logits.dtype == torch.float64 else hazard_logits.float()
+    s = F.logsigmoid(-z).cumsum(1).exp()
+    prev = torch.cat([torch.ones_like(s[:,:1]),s[:,:-1]],1)
+    return ((prev-s)*centers).sum(1) + s[:,-1]*float(T_max)
 
-    log_S = torch.cumsum(torch.log(1 - h), dim=1)
-    pad = torch.zeros(h.size(0), 1, device=h.device)
-    log_f = torch.log(h) + torch.cat([pad, log_S[:, :-1]], dim=1)
-    f_prob = torch.exp(log_f)
 
-    if T_max is None:
-        # 旧口径 (归一化, 不含尾部)
-        f_prob = f_prob / (f_prob.sum(dim=1, keepdim=True) + 1e-8)
-        expected_time = (f_prob * bin_centers.unsqueeze(0)).sum(dim=1)
-    else:
-        # 新口径 (不归一化 + S_last * T_max), 与 eval / baseline 一致
-        S_last = torch.exp(log_S[:, -1])
-        expected_time = (f_prob * bin_centers.unsqueeze(0)).sum(dim=1) + S_last * float(T_max)
-
-    return expected_time
+def legacy_event_conditional_time(hazard_logits, bin_centers):
+    """Archive only, for the original Table 8 and fixed-age V2 training code."""
+    h = torch.sigmoid(hazard_logits).clamp(1e-7,1-1e-7)
+    log_S = torch.cumsum(torch.log(1-h),dim=1)
+    pad = torch.zeros(h.size(0),1,device=h.device)
+    mass = (torch.log(h)+torch.cat([pad,log_S[:,:-1]],dim=1)).exp()
+    mass = mass/(mass.sum(dim=1,keepdim=True)+1e-8)
+    return (mass*bin_centers.unsqueeze(0)).sum(dim=1)

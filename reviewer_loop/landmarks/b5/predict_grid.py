@@ -2,6 +2,7 @@
 import argparse
 from rotate_center import folder,ROOTS,record,checkpoint,load,b,torch,np
 from check_roles import predict
+from score_grid import a
 
 class Forecaster:
     def __init__(self,arm,seed,net=None):
@@ -25,7 +26,7 @@ class Forecaster:
             raise ValueError('Expected B2 features [N,32,202] and bool validity [N,32] with at least four observations')
         S,r=predict(self.net,'Base',self.offset,np.ascontiguousarray(x,dtype=np.float32),
                     np.ascontiguousarray(valid),self.seed)
-        return dict(S=S,risk120=1.-S[:,-1],rmst120=6*(1+2*S[:,:-1].sum(1)+S[:,-1]),route=r)
+        return dict(S=S,risk120=1.-S[:,-1],rmst120=a.restricted_mean(S),route=r)
 
 if __name__=='__main__':
     p=argparse.ArgumentParser()

@@ -2,6 +2,10 @@
 from typing import NamedTuple
 import torch
 from torch.nn import functional as F
+if __package__:
+    from .rul import normalized_mean_torch
+else:
+    from rul import normalized_mean_torch
 
 class LossParts(NamedTuple):
     nll: torch.Tensor
@@ -38,9 +42,7 @@ def horizon_loss(logits, elapsed, repaired, endpoints, eps=1e-6):
     observed=(t[:,None]>=grid) & ~hit
     nll=(F.softplus(z)*observed+F.softplus(-z)*hit).sum(1).mean()
     S=F.logsigmoid(-z).cumsum(1).exp()
-    prev=torch.cat([torch.ones_like(S[:,:1]),S[:,:-1]],1)
-    widths=torch.diff(grid,prepend=grid.new_zeros(1))/horizon
-    mu=((prev+S)*widths*.5).sum(1)
+    mu=normalized_mean_torch(S,grid)
     error=mu-t.clamp(max=horizon)/horizon
     def rms(x,mask):
         count=mask.sum().to(z.dtype)

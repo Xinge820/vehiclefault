@@ -5,7 +5,7 @@ from unittest.mock import patch
 import json
 import numpy as np
 import torch
-from data_b6 import HERE, SEEDS, block
+from data_b6 import HERE, SEEDS, block, a
 from temporal import pool
 from fit_heads import logits, predict
 from predict_grid import Forecaster, b
@@ -43,7 +43,7 @@ class PoolForecast:
         P = self.pars
         X = torch.cat(reps).numpy()
         S = predict(logits(parent['S']),((X-P['mu'])/P['sd']).clip(-5,5),P)
-        return dict(S=S,risk120=1-S[:,-1],rmst120=6*(1+2*S[:,:-1].sum(1)+S[:,-1]),route=parent['route'])
+        return dict(S=S,risk120=1-S[:,-1],rmst120=a.restricted_mean(S),route=parent['route'])
 
 
 def check():

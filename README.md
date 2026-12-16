@@ -2,6 +2,10 @@
 
 ## Scania 随机检查时点实验
 
+**返修统一使用 [120 单位限制平均剩余时间](reviewer_loop/landmarks/rul.md)。** 从计划检查时点起对生存曲线积分，保留窗外概率。主排序用该时间的负值。时间误差只在窗内已观测到维修的车辆上计算。当前比较运行 `python reviewer_loop/landmarks/b8/report8.py --extra`。下方 `scripts/test.sh scania` 只复现历史表 8，不生成返修版结果。
+
+[B8 双流时间加权与初始化](reviewer_loop/landmarks/b8/README.md)保留语义模块、输入和评价协议。三个额外日程上，Start 的主 C-index 为 0.74528，原 TimesNet7 为 0.74092，配对差异未达显著。窗内维修时间 RMSE 从 60.80 降到 58.80，三个种子均改善。Start 的总体风险偏高，IBS 略高。另列同样调整预测头初值的 TimesNet 对照。原日程用于选轮，独立留出未参与。
+
 [B7 同输入重训与配对检验](reviewer_loop/landmarks/b7/README.md)保留双流结构和语义模块。三个额外检查日程上，SGS-MoE 与 TimesNet 的平均主 C-index 分别为 0.73989 和 0.74092，差异未达显著。窗内维修时间 RMSE 分别为 60.33 和 60.80，车辆配对差值的同时 95% 区间为 [−0.84, −0.09]。结果仅限开发集，未替换默认配置。
 
 [B6 新增 DeepSurv、DeepHit、Dynamic-DeepHit 与生存预测头对照](reviewer_loop/landmarks/b6/README.md)。三个额外检查日程上，DeepSurv、DeepHit、Dynamic-DeepHit 的平均主 C-index 分别为 0.73742、0.73569、0.73422。双流模型和 TimesNet 同时更新时序汇总后分别为 0.73585、0.73686，排序差异未得到配对区间支持。保留原默认实现。

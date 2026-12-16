@@ -39,7 +39,9 @@ Global 仍将每个片段投影成一个 token，使用两层四头 Transformer�
 
 ## 复现命令
 
-在 Linux 或 WSL 完成 [B7 本地数据和模型准备](../b7/README.md)，沿用 [依赖](../b5/requirements.txt)。在本目录运行，已有训练结果会校验后回放。分隔 GPU 作业运行，避免与其他训练争用。
+只核对公开汇总时，在本目录运行 `python verify_tables.py`，只需要 pandas 与 NumPy。它检查日程均值、选轮分数、逐种子差值、回放分数和两种误差分解。置信区间和逐车曲线仍须有本地数据才能复算。
+
+完整复算时在 Linux 或 WSL 完成 [B7 本地数据和模型准备](../b7/README.md)，沿用 [依赖](../b5/requirements.txt)。在本目录运行，已有训练结果会校验后回放。依次运行 GPU 作业，避免与其他训练争用。
 
 ```bash
 export HF_HUB_OFFLINE=1 PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2
@@ -58,6 +60,7 @@ python stability8.py
 python bias8.py
 python overlap8.py
 python plot8.py
+python verify_tables.py
 ```
 
 单批推理用 `python predict8.py --model Start --seed 42 --input input.npz --output output.npz`。与 B7 相同，按时间正序传入右补齐的 x、extra、valid。模型单独输出生存概率 S、窗末风险 risk120、限制平均时间 rmst120 和路由编号 route。公开内容只含代码和汇总，不含车辆记录、逐车预测与模型权重。

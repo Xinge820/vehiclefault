@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Fair DeepHit baseline for the Scania survival task.
 
-This script keeps the evaluation protocol aligned with run_scania_sur.py and
-eval4downstream.py:
+Standalone absolute-time diagnostic, separate from the planned-age B8 task:
 
   - vehicle-level stratified train / selection-val / survival-test split;
   - preprocessor fitted only on the train vehicle split;
@@ -33,7 +32,7 @@ import scipy.integrate as _sci_int
 if not hasattr(_sci_int, "simps") and hasattr(_sci_int, "simpson"):
     _sci_int.simps = _sci_int.simpson
 
-from sklearn.metrics import mean_absolute_error, mean_squared_error, roc_auc_score
+from sklearn.metrics import roc_auc_score
 from sklearn.preprocessing import StandardScaler
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -42,12 +41,14 @@ if str(ROOT) not in sys.path:
 
 from src.data.preprocess_scania4class import ScaniaTransformerPreprocessor
 from src.scania_split import filter_vids, split_scania_vids
+sys.path.append(str(ROOT.parent))
+from scania_revision.rul import HORIZON, event_mask, residual_curve, restricted_mean
 
 
 DEFAULT_DATA_DIR = str(ROOT / "dataset" / "scania")
 TASK_NAME = "Scania Component X"
 METRIC_TYPE = "生存分析指标"
-EVAL_PROTOCOL = "fair survival-test; vehicle-level; shared split/bin_edges/eval metrics"
+EVAL_PROTOCOL = "absolute TTE, residual RMST120 at last reading on supported histories"
 
 
 def set_seed(seed: int) -> None:
@@ -237,7 +238,10 @@ def vehicle_features(
         t_obs = float(time_raw[-1]) if len(time_raw) else float(len(seq))
         event = int(vehicle.get("repair_flag", 0))
         y_time = float(vehicle.get("tte", t_obs))
-        y_time = max(1e-5, min(y_time, t_max))
+        # Survival beyond the model grid is not a repair at its final edge.
+        if y_time > t_max:
+            y_time, event = t_max, 0
+        y_time = max(1e-5, y_time)
 
         if feature_mode == "last_tab":
             x = seq[-1].astype(np.float32, copy=False)
@@ -368,75 +372,52 @@ def survival_to_lifetime_metrics(
     data: Dict[str, np.ndarray],
     bin_edges: np.ndarray,
 ) -> Dict[str, np.ndarray | float]:
-    s_pred = np.clip(np.asarray(s_pred, dtype=np.float64), 1e-7, 1.0)
+    s_pred = np.asarray(s_pred, dtype=np.float64)
     y_time = data["time"].astype(np.float64)
     y_event = data["event"].astype(np.int64)
     last_ts = data["last_ts"].astype(np.float64)
 
     bin_grid = bin_edges[1:].astype(np.float64)
-    bin_centers = ((bin_edges[:-1] + bin_edges[1:]) / 2.0).astype(np.float64)
     t_max = float(bin_edges[-1])
     eval_times = np.linspace(t_max / 20.0, t_max * 0.9, 20)
 
-    s_prev = np.concatenate([np.ones((s_pred.shape[0], 1), dtype=np.float64), s_pred[:, :-1]], axis=1)
-    pmf_raw = np.clip(s_prev - s_pred, 0.0, 1.0)
-    pmf_a = pmf_raw / np.maximum(pmf_raw.sum(axis=1, keepdims=True), 1e-8)
-    tte_pred_a = (pmf_a * bin_centers.reshape(1, -1)).sum(axis=1)
-    tte_pred_b = (pmf_raw * bin_centers.reshape(1, -1)).sum(axis=1) + s_pred[:, -1] * t_max
-    risk = -tte_pred_a
-    rul_pred_a = np.maximum(tte_pred_a - last_ts, 0.0)
-    rul_pred_b = np.maximum(tte_pred_b - last_ts, 0.0)
+    tte = restricted_mean(s_pred,bin_grid,horizon=t_max)
+    # This older network predicts absolute time. Never subtract age from its mean.
+    # Restrict the residual diagnostic to rows with full grid support at inspection.
+    elapsed = y_time-last_ts
+    support = (last_ts>=0) & (last_ts+HORIZON<=t_max)
+    rul = np.full(len(y_time),np.nan)
+    if support.any():
+        residual = residual_curve(s_pred[support],bin_grid,last_ts[support])
+        rul[support] = restricted_mean(residual)
+    eligible = support & (elapsed>0)
+    mask = np.zeros(len(y_time),dtype=bool)
+    mask[eligible] = event_mask(elapsed[eligible],y_event[eligible])
 
-    mask = y_event == 1
-    if int(mask.sum()) > 0:
-        rul_true = np.maximum(y_time - last_ts, 0.0)
-        tte_rmse_a = float(np.sqrt(mean_squared_error(y_time[mask], tte_pred_a[mask])))
-        tte_mae_a = float(mean_absolute_error(y_time[mask], tte_pred_a[mask]))
-        rul_rmse_a = float(np.sqrt(mean_squared_error(rul_true[mask], rul_pred_a[mask])))
-        rul_mae_a = float(mean_absolute_error(rul_true[mask], rul_pred_a[mask]))
-        tte_rmse_b = float(np.sqrt(mean_squared_error(y_time[mask], tte_pred_b[mask])))
-        tte_mae_b = float(mean_absolute_error(y_time[mask], tte_pred_b[mask]))
-        rul_rmse_b = float(np.sqrt(mean_squared_error(rul_true[mask], rul_pred_b[mask])))
-        rul_mae_b = float(mean_absolute_error(rul_true[mask], rul_pred_b[mask]))
-    else:
-        tte_rmse_a = tte_mae_a = rul_rmse_a = rul_mae_a = 0.0
-        tte_rmse_b = tte_mae_b = rul_rmse_b = rul_mae_b = 0.0
+    def errors(truth,prediction,use):
+        if not use.any():
+            return None,None
+        diff = prediction[use]-truth[use]
+        return float(np.sqrt(np.mean(diff**2))),float(np.mean(np.abs(diff)))
 
+    tte_rmse,tte_mae = errors(y_time,tte,y_event==1)
+    rmse,mae = errors(elapsed,rul,mask)
     return {
-        "c_index": concordance_index_fast(risk, y_time, y_event),
+        "c_index": concordance_index_fast(-tte, y_time, y_event),
         "ibs": integrated_brier_score_local(s_pred, y_time, y_event, eval_times, bin_grid),
         "td_auc": time_dependent_auc_local(s_pred, y_time, y_event, eval_times, bin_grid),
-        "tte_rmse_A": tte_rmse_a,
-        "tte_mae_A": tte_mae_a,
-        "rul_rmse_A": rul_rmse_a,
-        "rul_mae_A": rul_mae_a,
-        "tte_rmse_B": tte_rmse_b,
-        "tte_mae_B": tte_mae_b,
-        "rul_rmse_B": rul_rmse_b,
-        "rul_mae_B": rul_mae_b,
-        "risk": risk,
-        "tte_pred_A": tte_pred_a,
-        "tte_pred_B": tte_pred_b,
-        "rul_pred_A": rul_pred_a,
-        "rul_pred_B": rul_pred_b,
+        "tte_rmse": tte_rmse, "tte_mae": tte_mae,
+        "rul_rmse": rmse, "rul_mae": mae, "rul_events": int(mask.sum()),
+        "rul_unsupported": int((~support).sum()), "rul_scored": mask,
+        "risk": -tte, "tte_pred": tte, "rmst120": rul,
     }
 
 
-def print_metrics(label: str, metrics: Dict[str, float]) -> None:
-    print(f"\n[{label}] Results:")
-    print(f"  > C-index:  {metrics['c_index']:.4f}")
-    print(f"  > IBS:      {metrics['ibs']:.4f}")
-    print(f"  > TD-AUC:   {metrics['td_auc']:.4f}")
-    print(
-        "  > [Formula A] "
-        f"TTE RMSE: {metrics['tte_rmse_A']:.2f}   TTE MAE: {metrics['tte_mae_A']:.2f}   "
-        f"RUL RMSE: {metrics['rul_rmse_A']:.2f}   RUL MAE: {metrics['rul_mae_A']:.2f}"
-    )
-    print(
-        "  > [Formula B] "
-        f"TTE RMSE: {metrics['tte_rmse_B']:.2f}   TTE MAE: {metrics['tte_mae_B']:.2f}   "
-        f"RUL RMSE: {metrics['rul_rmse_B']:.2f}   RUL MAE: {metrics['rul_mae_B']:.2f}"
-    )
+def print_metrics(label,metrics):
+    print(f"\n[{label}] Absolute TTE and supported residual predictions")
+    for key in ("c_index","ibs","td_auc","tte_rmse","tte_mae","rul_rmse","rul_mae",
+                "rul_events","rul_unsupported"):
+        print(key,metrics[key])
 
 
 def train_deephit(args: argparse.Namespace, train: Dict[str, np.ndarray], selection: Dict[str, np.ndarray], bin_edges: np.ndarray):
@@ -496,11 +477,11 @@ def train_deephit(args: argparse.Namespace, train: Dict[str, np.ndarray], select
 def predict_survival(model, scaler: StandardScaler, data: Dict[str, np.ndarray]) -> np.ndarray:
     x = scaler.transform(data["x"]).astype("float32")
     surv_df = model.predict_surv_df(x)
-    return np.clip(surv_df.values.T.astype(np.float64), 1e-7, 1.0)
+    return np.clip(surv_df.values.T.astype(np.float64), 0., 1.)
 
 
 def strip_arrays(metrics: Dict[str, np.ndarray | float]) -> Dict[str, float]:
-    return {k: float(v) for k, v in metrics.items() if not isinstance(v, np.ndarray)}
+    return {k: None if v is None else float(v) for k, v in metrics.items() if not isinstance(v, np.ndarray)}
 
 
 def write_outputs(
@@ -529,7 +510,7 @@ def write_outputs(
         json.dump(serial, f, ensure_ascii=False, indent=2)
 
     rows = []
-    for metric in ["c_index", "ibs", "td_auc", "rul_rmse_A", "rul_mae_A", "tte_rmse_A", "tte_mae_A"]:
+    for metric in ["c_index", "ibs", "td_auc", "rul_rmse", "rul_mae", "tte_rmse", "tte_mae"]:
         rows.append(
             {
                 "任务": TASK_NAME,
@@ -551,10 +532,9 @@ def write_outputs(
             "event": test_data["event"].astype(int),
             "last_ts": test_data["last_ts"],
             "risk": test_metrics["risk"],
-            "tte_pred_A": test_metrics["tte_pred_A"],
-            "tte_pred_B": test_metrics["tte_pred_B"],
-            "rul_pred_A": test_metrics["rul_pred_A"],
-            "rul_pred_B": test_metrics["rul_pred_B"],
+            "tte_pred": test_metrics["tte_pred"],
+            "rmst120": test_metrics["rmst120"],
+            "rul_scored": test_metrics["rul_scored"],
         }
     )
     pred.to_csv(out_dir / "survival_test_predictions.csv", index=False)

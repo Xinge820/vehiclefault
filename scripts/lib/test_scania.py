@@ -114,6 +114,8 @@ def check_imports(group):
 
 
 def main():
+    if len(sys.argv)==1:
+        print("历史表 8 原口径复现。返修版 RMST120 统一比较请运行 python reviewer_loop/landmarks/b8/report8.py --extra")
     if len(sys.argv)==3 and sys.argv[1]=='imports':
         check_imports(sys.argv[2])
         return

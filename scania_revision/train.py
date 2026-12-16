@@ -8,7 +8,7 @@ HERE=Path(__file__).resolve().parent
 PILOT=HERE.parent/'scania_landmark_pilot'
 sys.path.insert(0,str(PILOT))
 from neural import K,DELTA,BATCH,build,tensors,validation_periods,score,HORIZON
-from src.utils.lossfunction import calculate_expected_time
+from src.utils.lossfunction import legacy_event_conditional_time
 
 def objective(logits,completed,hit,actual):
     # P(event in bin j) = h_j prod_{k<j}(1-h_k). A censored partial bin supplies no
@@ -16,7 +16,7 @@ def objective(logits,completed,hit,actual):
     known=completed*(1-hit)
     nll=(F.softplus(logits)*known+F.softplus(-logits)*hit).sum(1).mean()
     centers=(torch.arange(K,device=logits.device,dtype=logits.dtype)+.5)/K
-    predicted=calculate_expected_time(logits,centers)
+    predicted=legacy_event_conditional_time(logits,centers)
     observed=hit.sum(1)
     mse=((predicted-actual/HORIZON).square()*observed).sum()/observed.sum().clamp_min(1)
     rmse=(mse+1e-10).sqrt()*(observed.sum()>0)

@@ -35,7 +35,7 @@ def evaluate(arms,seeds,dest,plan_only=False,paired_draws=None):
     for key,d in data.items():
         if plan_only and key!='plan':continue
         u,e=d['u'],d['event']
-        hits=e&(u<=120)
+        hits=a.event_mask(u,e)
         valid=a.Surv.from_arrays(hits,np.minimum(u,121.))
         wc=(e[:,None]&(u[:,None]<=a.END))/censor.predict_proba(np.minimum(u,120))[:,None]
         ws=(u[:,None]>a.END)/censor.predict_proba(a.END)

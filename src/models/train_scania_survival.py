@@ -26,7 +26,7 @@ from src.data.preprocess_scania4class import ScaniaTransformerPreprocessor, HIST
 from src.model_pooling import ScaniaFaultModel
 #from src.model_normal_expert import ScaniaFaultModel
 from src.utils.lossfunction import discrete_survival_nll_pure as discrete_survival_nll
-from src.utils.lossfunction import calculate_expected_time
+from src.utils.lossfunction import legacy_event_conditional_time
 # 禁用 Tokenizer 并行以防止死锁
 os.environ["TOKENIZERS_PARALLELISM"] = "false"
 
@@ -139,7 +139,7 @@ def train_one_epoch(model, loader, optimizer, criterion, device, epoch):
 
         # ================= [新增] 校准回归 Loss (优化绝对数值) =================
         # A. 计算模型预测的期望时间
-        pred_expected_time = calculate_expected_time(out["hazard_logits"], bin_centers)
+        pred_expected_time = legacy_event_conditional_time(out["hazard_logits"], bin_centers)
 
         # B. 只对已发生故障的样本 (delta=1) 计算回归误差
         # 因为 censored 样本的真实 Y 未知 (只知道 > Y)，不能做 MSE
@@ -208,17 +208,8 @@ def evaluate_survival_metrics(model, loader, device, mode="val"):
 
         out = model(xb, padding_mask=maskb, raw_x=xb)
 
-        # Risk 计算
-        h = torch.sigmoid(out["hazard_logits"])
-        h = torch.clamp(h, min=1e-7, max=1.0 - 1e-7)
-        log_S = torch.cumsum(torch.log(1 - h), dim=1)
-        pad = torch.zeros(h.size(0), 1, device=device)
-        log_f = torch.log(h) + torch.cat([pad, log_S[:, :-1]], dim=1)
-        f_prob = torch.exp(log_f)
-        f_prob = f_prob / (f_prob.sum(dim=1, keepdim=True) + 1e-8)
-
-        E_T = (f_prob * bin_centers.unsqueeze(0)).sum(dim=1)
-        risk = -E_T
+        # Archived Table 8 only. Landmark evaluation uses scania_revision.rul.
+        risk = -legacy_event_conditional_time(out["hazard_logits"],bin_centers)
 
         all_time.append(Y.detach().cpu())
         all_event.append(delta.detach().cpu())

@@ -18,7 +18,7 @@ def supplemental(folder):
     for schedule in KEYS:
         d = get(schedule)
         u = d['u']
-        hits = d['event'] & (u <= 120)
+        hits = a.event_mask(u,d['event'])
         val = a.Surv.from_arrays(hits, np.minimum(u, 121.))
         times, survival = kaplan_meier_estimator(d['event'], u)
         km120 = 1 - np.r_[1., survival][np.searchsorted(times, 120., side='right')]
@@ -31,7 +31,10 @@ def supplemental(folder):
             auc, _ = cumulative_dynamic_auc(train, val, 1-S[:, [3, 9]], a.END[[3, 9]])
             _, bs = brier_score(train, val, S, a.END)
             np.testing.assert_allclose(trapezoid(bs, a.END)/108, row.IBS)
-            mu = (-np.diff(np.c_[np.ones(len(S)), S], axis=1)) @ (a.END-6.) + 120*S[:, -1]
+            mu = a.restricted_mean(S)
+            # Algebraic cross-check only. Never select a decoder by model.
+            midpoint = (-np.diff(np.c_[np.ones(len(S)), S], axis=1)) @ (a.END-6.) + 120*S[:, -1]
+            np.testing.assert_allclose(mu,midpoint,atol=1e-10,rtol=0)
             err = mu[hits] - u[hits]
             np.testing.assert_allclose(np.sqrt(np.mean(err**2)), row.event_RMSE)
             rows.append(dict(schedule=schedule, arm=row.arm, seed=row.seed, AUC48=auc[0],
