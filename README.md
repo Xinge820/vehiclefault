@@ -10,6 +10,10 @@
 |---|---:|---:|---:|
 |单次日程 B2|0.76697|0.76661|0.03749|
 |轮换日程 B3|0.77475|0.77502|0.03563|
+|同日程 TimesNet|0.77193|0.77179|0.03468|
+|B3 加 Local 初始化及偏置调整|0.77558|0.77565|0.03515|
+
+上表为原选轮日程的三种子均值。[TimesNet 同条件重训与配对对照](reviewer_loop/landmarks/b5/README.md)另列三套平移日程。平移后双流调整版与 TimesNet 的主 C-index 分别为 0.73023、0.72933，差值区间跨零。双流调整版窗内维修时间误差更小，TimesNet 的 IBS 更低。
 
 [按训练方案汇总](reviewer_loop/landmarks/b3/summary.csv) · [双流改动配对比较](reviewer_loop/semantic/dual_scope/confirmation/runs/paired.csv)
 

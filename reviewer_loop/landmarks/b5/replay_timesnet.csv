@@ -1,0 +1,13 @@
+arm,seed,schedule,n,epoch,epochs_run,nparams,replay_max,solo_max
+TimesNet,42,plan,2941,5,8,9433610,0.0,2.713676077514826e-06
+TimesNet,42,shift1,2947,5,8,9433610,,
+TimesNet,42,shift2,2967,5,8,9433610,,
+TimesNet,42,shift3,2963,5,8,9433610,,
+TimesNet,1,plan,2941,9,12,9433610,0.0,1.654223907521235e-06
+TimesNet,1,shift1,2947,9,12,9433610,,
+TimesNet,1,shift2,2967,9,12,9433610,,
+TimesNet,1,shift3,2963,9,12,9433610,,
+TimesNet,2,plan,2941,4,7,9433610,0.0,2.5358429273092398e-06
+TimesNet,2,shift1,2947,4,7,9433610,,
+TimesNet,2,shift2,2967,4,7,9433610,,
+TimesNet,2,shift3,2963,4,7,9433610,,
