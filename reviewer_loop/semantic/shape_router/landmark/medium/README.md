@@ -1,5 +1,7 @@
 # B18 · 为什么 E1 中等历史先维修时容易排错
 
+后续 [B19 共享层读出和长历史保护](../encoding/README.md)比较了末层保留和压缩的方向，单列中长组内排序、跨组命中率和长组预测移动。
+
 **保留 [B16 Anchor](../retention/README.md)。** 主方案 Shield 全体主 C 为 0.75289，原 TimesNet 为 0.74302，六种子均领先。差值 +0.00987，三项同时 95% 区间 [−0.00117, +0.02090]，校正 p = 0.087。未确立显著优势。相对 Anchor，12 个方案都未同时提高中等历史先维修和长历史先维修的命中率。
 
 [计划](plan.md) · [首轮选择](choice.md) · [逐种子](reports/scores.csv) · [逐日程](reports/cross.csv) · [配对比较](reports/paired.csv) · [公开复核](verify18.py)
