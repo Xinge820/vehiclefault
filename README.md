@@ -2,6 +2,8 @@
 
 ## Scania 随机检查时点实验
 
+[B20 端到端联合续训和专家梯度协调](reviewer_loop/semantic/shape_router/landmark/joint/README.md)从六套 B16 权重出发，更新双流、共享层、语义投影、LoRA 和生存头。主方案全体 C 为 0.75284，原 TimesNet 为 0.74302，三项校正 p = 0.124。共享梯度冲突减少，E1 中等历史组内排序未稳定改善。保留 B16。
+
 [B19 共享层保留 E1 中等历史风险](reviewer_loop/semantic/shape_router/landmark/encoding/README.md)六种子主 C 为 0.75281，原 TimesNet 为 0.74302，校正 p = 0.096。共享末层仍能读出维修信息。接回隐层方向未能同时改善中等历史与长历史先维修的排序。保留 B16。
 
 [B18 中等历史先维修的排序诊断](reviewer_loop/semantic/shape_router/landmark/medium/README.md)显示，61,400 次车对比较中只有 38 辆不同的较早维修车。六种子主方案 C 为 0.75289，原 TimesNet 为 0.74302，校正 p = 0.087。12 种 E1 更新均未同时改善两个方向。保留 B16。

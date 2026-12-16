@@ -1,5 +1,7 @@
 # B19 · 共享编码器能否保留 E1 中等历史的维修风险信息
 
+后续 [B20 端到端联合续训](../joint/README.md)直接更新 Global、Local 及共享层，检验不同专家梯度的协调效果。
+
 **保留 [B16 Anchor](../retention/README.md)。** 六种子结果未支持“共享层把风险信息压没了”这个解释。恢复一部分隐层方向能略微改善中等历史组内排序，长历史先维修的跨组排序仍有代价。全部 12 个配置均未满足同时改善两方向和保护长历史的目标。
 
 [实验协议与复现](protocol.md) · [训练读出](reports/probes.csv) · [主比较](reports/paired.csv) · [同组训练](reports/matched/paired.csv) · [特征筛选](reports/contrast/paired.csv) · [公开汇总核验](verify19.py)
