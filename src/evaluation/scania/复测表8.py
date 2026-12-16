@@ -17,7 +17,7 @@ def evaluate_seed(seed, fixed_split=False):
     prep, edges = load_preprocessor(seed)
     split_seed = 42 if fixed_split else seed
     records = vehicles("train", prep, split_seed)
-    data = evaluation.ScaniaInternalSurvDataset(records, edges[-1], prep, 0.0, edges)
+    data = evaluation.ScaniaInternalSurvDataset(records, prep.label_horizon, prep, 0.0, edges)
     del records
     device = torch.device("cuda")
     model = load_model(device, seed)

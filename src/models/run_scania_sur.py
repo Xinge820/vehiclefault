@@ -15,6 +15,7 @@ from sklearn.model_selection import train_test_split
 
 # 本地模块导入
 from src.data.preprocess_scania4class import ScaniaTransformerPreprocessor, HIST_COLS
+from src.data.scania_survival import absolute_prefix, followup, survival_target
 from src.scania_split import filter_vids, split_scania_vids
 #from src.model import ScaniaFaultModel
 from src.model_pooling import ScaniaFaultModel
@@ -89,33 +90,7 @@ def _landmark_indices_for_vehicle(
 
 
 def _label_at_landmark(v, landmark_idx: int, landmark_mode: str):
-    time_raw = np.asarray(v.get("time_raw", []), dtype=np.float32).reshape(-1)
-    seq_len = int(v["seq"].shape[0])
-    idx = int(np.clip(landmark_idx, 0, max(seq_len - 1, 0)))
-    repair_flag = int(v.get("repair_flag", 0))
-
-    if landmark_mode == "last":
-        T_obs = int(v.get("T_observed", seq_len))
-        Y = float(v.get("tte", T_obs)) if repair_flag == 1 else float(T_obs)
-        return max(1e-5, Y), float(repair_flag)
-
-    if len(time_raw) == 0:
-        # Fallback for malformed rows; this preserves a valid survival label.
-        if repair_flag == 1:
-            Y = float(v.get("tte", seq_len)) - float(idx)
-        else:
-            Y = float(seq_len - 1 - idx)
-        return max(1e-5, Y), float(repair_flag)
-
-    t0 = float(time_raw[idx])
-    if repair_flag == 1:
-        Y = float(v.get("tte", time_raw[-1])) - t0
-        delta = 1.0
-    else:
-        # Right-censored at the last observed timestamp after the selected landmark.
-        Y = float(time_raw[-1]) - t0
-        delta = 0.0
-    return max(1e-5, Y), delta
+    return followup(v, None if landmark_mode == "last" else landmark_idx)
 
 
 def collect_landmark_label_times(
@@ -171,15 +146,9 @@ class ScaniaSurvivalDataset(Dataset):
             ):
                 Y, delta = _label_at_landmark(v, landmark_idx, landmark_mode)
 
-                # 数值稳定截断
-                Y_clamped = max(1e-5, min(Y, self.T_max))
-
-                # 【核心】使用 searchsorted 进行非线性分箱查找
-                # bin_edges 可能是 [0, 500, 800, 900, 1000] 这种非线性的
-                time_idx = np.searchsorted(self.bin_edges, Y_clamped, side='right') - 1
-                time_idx = int(np.clip(time_idx, 0, self.num_bins - 1))
-
-                seq_use = seq if landmark_mode == "last" else seq[: int(landmark_idx) + 1]
+                Y, delta, time_idx = survival_target(Y, delta, self.bin_edges, self.T_max)
+                seq_use = (absolute_prefix(v, len(seq), self.T_max) if landmark_mode == "last"
+                           else seq[: int(landmark_idx) + 1])
                 X_np, M_v = preprocessor.build_patches(seq_use)
 
                 self.items.append((

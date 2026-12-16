@@ -4,12 +4,14 @@ import hashlib
 import json
 import pickletools
 import zipfile
+import sys
 import numpy as np
 import pandas as pd
-from boundary import administrative_label,absolute_target
 
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[1]
+sys.path.insert(0, str(ROOT / 'src'))
+from src.data.scania_survival import administrative_label, absolute_target
 FORMAL=Path('/mnt/e/FailreDetect-V2/result/unified_architecture_ablation_formal')
 TIME='length_of_study_time_step'
 EVENT='in_study_repair'
@@ -44,7 +46,7 @@ def counts(name,t,e,h):
                 changed_time=(t!=y).sum(),changed_flag=(e!=d).sum(),in_window_events=d.sum())
 
 
-def historic():
+def historic(check_inputs=None):
     config=json.loads((FORMAL/'experiment_manifest.json').read_text())
     paths=[FORMAL/f'preproc/{a}/seed_{i}.pt' for a in config['variants'] for i in config['seeds']]
     assert len(paths)==12
@@ -66,6 +68,8 @@ def historic():
     op=pd.read_csv(config['arguments']['train_oper'],usecols=['vehicle_id','time_step'])
     records=op.groupby('vehicle_id').time_step.agg(['size','max'])
     assert sorted(records.index)==sorted(df.index)
+    if check_inputs is not None:
+        check_inputs(ids,edges,h,df,op)
     result=[]
     for key,vids in ids.items():
         group=df.loc[vids].join(records)

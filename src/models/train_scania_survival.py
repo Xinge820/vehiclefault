@@ -22,6 +22,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.data.preprocess_scania4class import ScaniaTransformerPreprocessor, HIST_COLS
+from src.data.scania_survival import absolute_prefix, absolute_target, followup
 #from src.model import ScaniaFaultModel
 from src.model_pooling import ScaniaFaultModel
 #from src.model_normal_expert import ScaniaFaultModel
@@ -66,22 +67,11 @@ class ScaniaSurvivalDataset(Dataset):
         self.mode = mode
         self.T_max = float(T_max)
 
+        self.event_flags = []
         for v in vehicles_list:
-            seq = v["seq"]
-            T_obs = int(v.get("T_observed", len(seq)))
-            repair_flag = int(v.get("repair_flag", 0))
-
-            tte = v.get("tte", None)
-            Y = float(tte) if tte is not None else float(T_obs)
-            delta = 1.0 if repair_flag == 1 else 0.0
-
-            # 数值稳定截断
-            Y_clamped = max(1e-5, min(Y, self.T_max))
-
-            # 【核心】使用 searchsorted 进行非线性分箱查找
-            # bin_edges 可能是 [0, 500, 800, 900, 1000] 这种非线性的
-            time_idx = np.searchsorted(self.bin_edges, Y_clamped, side='right') - 1
-            time_idx = int(np.clip(time_idx, 0, self.num_bins - 1))
+            seq = absolute_prefix(v, len(v["seq"]), self.T_max)
+            Y, delta, time_idx = absolute_target(v, self.bin_edges, self.T_max)
+            self.event_flags.append(delta)
 
             # 构建 Patch
             X_np, M_v = preprocessor.build_patches(seq)
@@ -222,11 +212,11 @@ def evaluate_survival_metrics(model, loader, device, mode="val"):
     return concordance_index(risks, times, events)
 
 
-def report_best_checkpoint(model, path, vehicles, preprocessor, edges, device):
+def report_best_checkpoint(model, path, vehicles, preprocessor, edges, device, horizon):
     import eval4downstream as evaluation
 
     model.load_state_dict(torch.load(path, map_location="cpu", weights_only=True, mmap=True))
-    dataset = evaluation.ScaniaInternalSurvDataset(vehicles, edges[-1], preprocessor, 0.0, edges)
+    dataset = evaluation.ScaniaInternalSurvDataset(vehicles, horizon, preprocessor, 0.0, edges)
     loader = DataLoader(dataset, batch_size=64, shuffle=False, collate_fn=evaluation.collate_internal_surv)
     scores = evaluation.predict_and_eval(model, loader, device, edges, is_internal=True)
     print(
@@ -253,7 +243,7 @@ def main(args):
     preprocessor.fit(df_tr_oper, df_tr_spec)
     vehicles_full_train = preprocessor.build_vehicle_sequences(df_tr_oper, df_tr_spec, df_tr_tte, mode="train")
 
-    T_list_full = [float(v.get("tte", v.get("T_observed", len(v["seq"])))) for v in vehicles_full_train]
+    T_list_full = [followup(v)[0] for v in vehicles_full_train]
     global_T_max = max(T_list_full) if T_list_full else 100.0
 
     # ======================================================
@@ -328,7 +318,8 @@ def main(args):
     # 数据集分割与加载
     # ======================================================
     v_train, v_val_internal, _, _, _ = group_split_by_vid(vehicles_full_train, test_size=0.2, seed=args.seed)
-    train_flags = np.array([int(v.get("repair_flag", 0)) for v in v_train], dtype=np.int64)
+    train_data = ScaniaSurvivalDataset(v_train, preprocessor, global_bin_edges, "train", T_max=global_T_max)
+    train_flags = np.asarray(train_data.event_flags, dtype=np.int64)
     n0, n1 = (train_flags == 0).sum(), (train_flags == 1).sum()
     weights = np.zeros_like(train_flags, dtype=np.float64)
     if n0 > 0: weights[train_flags == 0] = 1.0 / np.sqrt(n0)
@@ -336,7 +327,7 @@ def main(args):
     sampler = WeightedRandomSampler(torch.from_numpy(weights).double(), len(weights))
 
     loader_tr = DataLoader(
-        ScaniaSurvivalDataset(v_train, preprocessor, global_bin_edges, "train", T_max=global_T_max),
+        train_data,
         batch_size=args.batch_size, collate_fn=transformer_collate_fn_surv, num_workers=args.num_workers
     )
     loader_val_int = DataLoader(
@@ -408,7 +399,7 @@ def main(args):
 
     if best_cindex >= 0:
         del loader_val_int, loader_tr
-        report_best_checkpoint(model, args.save_path, v_val_internal, preprocessor, global_bin_edges, device)
+        report_best_checkpoint(model, args.save_path, v_val_internal, preprocessor, global_bin_edges, device, global_T_max)
 
 
 if __name__ == "__main__":

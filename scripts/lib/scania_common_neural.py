@@ -90,7 +90,7 @@ def predict(entry, ids, base, archive, project, device, *, landmarks=None):
         downstream.evaluation.set_seed(entry['seed'])
         prep, edges = downstream.load_preprocessor(entry['seed'])
         records = _records(prep, project, ids, landmarks)
-        ds = downstream.evaluation.ScaniaInternalSurvDataset(records, edges[-1], prep, 0., edges)
+        ds = downstream.evaluation.ScaniaInternalSurvDataset(records, prep.label_horizon, prep, 0., edges)
         collate = downstream.evaluation.collate_internal_surv
         model = downstream.load_model(device, entry['seed'])
     else:

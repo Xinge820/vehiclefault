@@ -25,6 +25,11 @@ import joblib
 
 # 导入你的预处理器
 from data_provider.preprocess_scania4class import ScaniaTransformerPreprocessor
+from pathlib import Path
+
+# This baseline can be launched directly from the standalone scania directory.
+sys.path.append(str(Path(__file__).resolve().parents[3]))
+from preprocessing.scania_survival import absolute_prefix, absolute_target, followup
 
 
 # ==========================================================
@@ -188,19 +193,11 @@ class ScaniaSurvivalDataset(Dataset):
         self.T_max = float(T_max)
 
         for v in vehicles_list:
-            seq = v["seq"]
+            seq = absolute_prefix(v, len(v["seq"]), self.T_max)
             T_obs = int(v.get("T_observed", len(seq)))
-            repair_flag = int(v.get("repair_flag", 0))
-            tte = v.get("tte", None)
             time_raw = v.get("time_raw", [])
-
-            Y = float(tte) if tte is not None else float(T_obs)
-            delta = 1.0 if repair_flag == 1 else 0.0
-            Y_clip = max(1e-5, min(Y, self.T_max))
-            last_ts = float(time_raw[-1]) if len(time_raw) > 0 else float(T_obs)
-
-            time_idx = np.searchsorted(self.bin_edges, Y_clip, side='right') - 1
-            time_idx = int(np.clip(time_idx, 0, self.num_bins - 1))
+            Y, delta, time_idx = absolute_target(v, self.bin_edges, self.T_max)
+            last_ts = float(time_raw[len(seq)-1]) if len(time_raw) > 0 else float(T_obs)
 
             X_np, M_v = preprocessor.build_patches(seq)
             if X_np.ndim != 3: raise RuntimeError(f"Expected [N,C,P], got {X_np.shape}")
@@ -527,7 +524,7 @@ def main(args):
     # 【修复重点 2】: 仅基于训练集 v_tr 计算分箱边界
     # ======================================================
     print("[Preproc] Calculating Quantile Bin Edges based on TRAIN Failures ONLY...")
-    T_list = [float(v.get("tte", v.get("T_observed", len(v["seq"])))) for v in v_tr]
+    T_list = [followup(v)[0] for v in v_tr]
     global_T_max = float(max(T_list)) if T_list else 100.0
 
     failure_times = [

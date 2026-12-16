@@ -30,6 +30,7 @@ def load_preprocessor(seed=42):
     prep.spec_vocab = state["spec_vocab"]
     prep.spec_num_classes = state["spec_num_classes"]
     prep.is_fitted = True
+    prep.label_horizon = evaluation.saved_horizon(state, state["bin_edges"])
     return prep, state["bin_edges"]
 
 
@@ -76,7 +77,7 @@ def main():
     for split, key in [("validation", "official_val"), ("test", "official_test"), ("train", "internal_val")]:
         records = vehicles(split, prep)
         if split == "train":
-            ds = evaluation.ScaniaInternalSurvDataset(records, edges[-1], prep, 0.0, edges)
+            ds = evaluation.ScaniaInternalSurvDataset(records, prep.label_horizon, prep, 0.0, edges)
             collate = evaluation.collate_internal_surv
         else:
             ds = evaluation.ScaniaEvalDataset(records, prep, 0.0)

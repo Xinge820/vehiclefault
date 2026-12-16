@@ -169,7 +169,7 @@ def proposed(entries):
         d.evaluation.set_seed(e['seed'])
         prep,edges = d.load_preprocessor(e['seed'])
         vehicles = d.vehicles('train',prep,e['split'])
-        ds = d.evaluation.ScaniaInternalSurvDataset(vehicles,edges[-1],prep,0.,edges)
+        ds = d.evaluation.ScaniaInternalSurvDataset(vehicles,prep.label_horizon,prep,0.,edges)
         del vehicles
         loader = DataLoader(ds,batch_size=64,shuffle=False,collate_fn=d.evaluation.collate_internal_surv)
         net = d.load_model(DEVICE,e['seed'])

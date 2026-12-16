@@ -22,6 +22,7 @@ from tqdm import tqdm
 # 导入本地项目模块
 # ==========================================================
 from src.data.preprocess_scania4class import ScaniaTransformerPreprocessor, rul_to_class_scalar
+from src.data.scania_survival import absolute_prefix, followup, saved_horizon, survival_target
 from src.model_pooling import ScaniaFaultModel
 #from src.model_normal_expert import ScaniaFaultModel
 
@@ -137,36 +138,21 @@ class ScaniaInternalSurvDataset(Dataset):
         self.num_bins = len(bin_edges) - 1
         self.landmark_mode = landmark_mode
         self.label_time = label_time
+        self.T_max = float(T_max)
 
         for v in vehicles:
             seq = v["seq"]
-            repair = int(v.get("repair_flag", 0))
-            tte = v.get("tte", None)
             time_raw = v.get("time_raw", [])
             landmark_idx = _landmark_index(v, preprocessor, landmark_mode, landmark_seed, split_name)
-
-            if len(time_raw) > 0:
-                landmark_ts = float(time_raw[landmark_idx]) - float(t_origin)
-                last_observed = float(time_raw[-1]) - float(t_origin)
-            else:
-                landmark_ts = float(landmark_idx)
-                last_observed = float(len(seq))
-
-            # 对于 Event=1 的样本，tte 通常就是绝对失效时间。
-            y_abs = float(tte) - float(t_origin) if tte is not None else last_observed
-            y_event = 1 if repair == 1 else 0
             if label_time == "residual":
-                y_time = y_abs - landmark_ts if y_event == 1 else last_observed - landmark_ts
+                seq_use = seq[:landmark_idx + 1]
+                elapsed, event = followup(v, landmark_idx)
             else:
-                y_time = y_abs
-
-            y_time = max(1e-5, min(y_time, T_max))
-
-            # 找到真值时间落在哪个 Bin
-            time_idx = np.searchsorted(self.bin_edges, y_time, side='right') - 1
-            time_idx = int(np.clip(time_idx, 0, self.num_bins - 1))
-
-            seq_use = seq if landmark_mode == "last" else seq[: landmark_idx + 1]
+                seq_use = absolute_prefix(v, landmark_idx + 1, self.T_max, t_origin)
+                elapsed, event = followup(v, origin=t_origin)
+            landmark_ts = (float(time_raw[len(seq_use)-1]) - float(t_origin)
+                           if len(time_raw) else float(landmark_idx))
+            y_time, y_event, time_idx = survival_target(elapsed, event, self.bin_edges, self.T_max)
             X_np, M_np = preprocessor.build_patches(seq_use)
             self.items.append((
                 torch.from_numpy(X_np).float(),
@@ -580,7 +566,7 @@ def main(args):
         ldr_int = DataLoader(
             ScaniaInternalSurvDataset(
                 v_int,
-                bin_edges[-1],
+                saved_horizon(state, bin_edges),
                 preprocessor,
                 t_origin,
                 bin_edges,
