@@ -1,5 +1,7 @@
 # B20 · 端到端续训能否协调不同专家的梯度
 
+后续 [B21 融合路径](../fusion/README.md)固定专家分配测量语义输入对排序的影响，并以同预算 Plain 作联合续训对照。
+
 **保留 B16 Anchor。** 主方案 Align 在六个种子上都领先原 TimesNet，全体主 C 高 0.00982。三项同时 95% 区间 [−0.00138, +0.02102]，校正 p = 0.124。相对同预算普通续训，主 C 低 0.000059。尚未确立显著优势。
 
 [方案与复现](protocol.md) · [每层权重变化](reports/updates.csv) · [训练核验](reports/verified.csv) · [主比较](reports/paired.csv) · [更新方向对照](reports/step/paired.csv) · [排批对照](reports/spread/paired.csv)
