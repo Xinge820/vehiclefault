@@ -70,6 +70,16 @@ class Model:
 
     @torch.no_grad()
     def __call__(self,x,extra,valid):
+        # Importing the B2 trainer enables TF32. Native survival fits ran
+        # in a separate process with the default FP32 matmul setting.
+        saved = torch.backends.cuda.matmul.allow_tf32
+        try:
+            torch.backends.cuda.matmul.allow_tf32 = self.arm in (SGS,TIMES)
+            return self._forecast(x,extra,valid)
+        finally:
+            torch.backends.cuda.matmul.allow_tf32 = saved
+
+    def _forecast(self,x,extra,valid):
         raw,m = channels(x,extra,valid)
         out = {}
         if self.arm==SGS:

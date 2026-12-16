@@ -39,7 +39,8 @@ def main():
     frame = pd.DataFrame([inspect(key,seed) for key in KEYS for seed in SEEDS])
     scores = pd.read_csv(HERE/'reports/scores.csv')
     def get(arm):
-        return scores[(scores.arm==arm) & scores.schedule.isin(KEYS)].set_index(['schedule','seed'])
+        subset = scores[(scores.arm==arm) & scores.schedule.isin(KEYS)]
+        return subset.set_index(['schedule','seed'])[['C_mean120','event_RMSE']]
     diff = get('Dual7')-get('TimesNet7')
     idx = frame.set_index(['schedule','seed'])
     np.testing.assert_allclose(idx.delta_C,diff.loc[idx.index,'C_mean120'],atol=1.e-12)

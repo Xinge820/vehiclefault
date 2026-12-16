@@ -2,6 +2,8 @@
 
 ## Scania 随机检查时点实验
 
+[B7 同输入重训与配对检验](reviewer_loop/landmarks/b7/README.md)保留双流结构和语义模块。三个额外检查日程上，SGS-MoE 与 TimesNet 的平均主 C-index 分别为 0.73989 和 0.74092，差异未达显著。窗内维修时间 RMSE 分别为 60.33 和 60.80，车辆配对差值的同时 95% 区间为 [−0.84, −0.09]。结果仅限开发集，未替换默认配置。
+
 [B6 新增 DeepSurv、DeepHit、Dynamic-DeepHit 与生存预测头对照](reviewer_loop/landmarks/b6/README.md)。三个额外检查日程上，DeepSurv、DeepHit、Dynamic-DeepHit 的平均主 C-index 分别为 0.73742、0.73569、0.73422。双流模型和 TimesNet 同时更新时序汇总后分别为 0.73585、0.73686，排序差异未得到配对区间支持。保留原默认实现。
 
 公开仓库包含实验代码和开发集汇总。数据、逐车预测、审稿材料和模型权重保留在本地。请在 Linux 或 WSL 中克隆，以保留相对符号链接。将 Scania 的训练数据置于 `datasets/scania`，冻结的 BGE-M3 置于 `checkpoints/shared/bge-m3`。下面的命令使用已安装 PyTorch、Transformers、scikit-survival、SciPy、pandas 和项目依赖的 CUDA 环境。
