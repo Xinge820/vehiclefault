@@ -3,6 +3,7 @@ from pathlib import Path
 import argparse
 import numpy as np
 import pandas as pd
+from submitted.tables import submitted_tables
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE/'reports'
@@ -91,8 +92,12 @@ if __name__ == '__main__':
     assert text.count(BEGIN) == text.count(END) == 1
     result = tables()
     rebuilt = text[:text.index(BEGIN)] + result + text[text.index(END)+len(END):]
+    start, end = '<!-- ASOC start -->', '<!-- ASOC end -->'
+    assert rebuilt.count(start) == rebuilt.count(end) == 1
+    rebuilt = (rebuilt[:rebuilt.index(start)+len(start)]+'\n'+submitted_tables()+'\n'
+               +rebuilt[rebuilt.index(end):])
     if args.update:
         path.write_text(rebuilt, encoding='utf-8')
     else:
         assert rebuilt == text, 'Stale result tables'
-    print('Verified 27 runs, 180 landmark scores, 15 S1 scores and 12 paired differences.')
+    print('Verified 36 runs across three protocols, 210 score rows and 15 paired differences.')
