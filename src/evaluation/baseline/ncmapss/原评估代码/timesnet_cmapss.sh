@@ -1,0 +1,46 @@
+python -u -m exp.run_cmapss \
+  --h5_path ./data/N-CMAPSS_DS02-006.h5 \
+  --backbone timesnet \
+  --downsample 10 \
+  --win_len 50 \
+  --win_stride 10 \
+  --patch_len 10 \
+  --epochs 80 \
+  --batch_size 64 \
+  --lr 3e-4 \
+  --weight_decay 1e-2 \
+  --num_workers 8 \
+  --device cuda \
+  --seed 42 \
+  --patience 12 \
+  --min_delta 0.01 \
+  --reg_weight 0.0 \
+  --max_norm 1.0 \
+  --kmeans_k 20 \
+  --kmeans_subsample 300000 \
+  --kmeans_batch_size 4096 \
+  --kmeans_min_count 2000 \
+  --d_model 128 \
+  --e_layers 2 \
+  --d_ff 256 \
+  --dropout 0.1 \
+  --top_k 2 \
+  --num_kernels 6 \
+  --embed timeF \
+  --freq h \
+  --save_path checkpoints/ncmapss_ds02_timesnet.pt
+
+
+python -u -m exp.run_cmapss \
+  --h5_path ./data/N-CMAPSS_DS02-006.h5 \
+  --backbone bilstm \
+  --win_len 50 \
+  --win_stride 10 \
+  --patch_len 10 \
+  --d_model 128 \
+  --e_layers 2 \
+  --dropout 0.2 \
+  --lr 1e-3 \
+  --batch_size 64 \
+  --epochs 50 \
+  --patience 10

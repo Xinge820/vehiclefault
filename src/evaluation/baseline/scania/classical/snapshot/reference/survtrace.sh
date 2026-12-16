@@ -1,0 +1,24 @@
+nohup python -u -m exp.run_scania4ml_update \
+  --run_survtrace \
+  --seed 42 \
+  --epochs 100 \
+  --patience 20 \
+  --batch_size 256 \
+  --survtrace_num_durations 100 \
+  --survtrace_hidden 64 \
+  --survtrace_layers 3 \
+  --survtrace_heads 4 \
+  --survtrace_dropout 0.1 \
+  --survtrace_lr 1e-4 \
+  --survtrace_wd 1e-4 \
+  --save_path ./checkpoints/survtrace_model_best \
+  --train_oper  ./data/scania/train_operational_readouts.csv \
+  --train_tte   ./data/scania/train_tte.csv \
+  --train_spec  ./data/scania/train_specifications.csv \
+  --val_oper    ./data/scania/validation_operational_readouts.csv \
+  --val_spec    ./data/scania/validation_specifications.csv \
+  --val_labels  ./data/scania/validation_labels.csv \
+  --test_oper   ./data/scania/test_operational_readouts.csv \
+  --test_spec   ./data/scania/test_specifications.csv \
+  --test_labels ./data/scania/test_labels.csv \
+  > survtrace_best.log 2>&1 &

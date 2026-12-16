@@ -1,0 +1,128 @@
+# 五个数据集的对比实验脚本
+
+## Scania 随机检查时点实验
+
+公开仓库包含实验代码和开发集汇总。数据、逐车预测、审稿材料和模型权重保留在本地。请在 Linux 或 WSL 中克隆，以保留相对符号链接。将 Scania 的训练数据置于 `datasets/scania`，冻结的 BGE-M3 置于 `checkpoints/shared/bge-m3`。下面的命令使用已安装 PyTorch、Transformers、scikit-survival、SciPy、pandas 和项目依赖的 CUDA 环境。
+
+在支持区间内为每辆车预分配检查年龄，按当时可见的最后 32 条记录预测后续 120 个运行单位的维修风险。训练、验证和独立留出按车辆分开。B2 每车安排一次，B3 仅在训练期间轮换检查日程。双流候选保持 Global 跨片段、Local 片段内汇总的结构。原日程用于选轮，以下结果仅限开发集。
+
+|训练方式|负截尾均值 C ↑|C120 ↑|IBS ↓|
+|---|---:|---:|---:|
+|单次日程 B2|0.76697|0.76661|0.03749|
+|轮换日程 B3|0.77475|0.77502|0.03563|
+
+[按训练方案汇总](reviewer_loop/landmarks/b3/summary.csv) · [双流改动配对比较](reviewer_loop/semantic/dual_scope/confirmation/runs/paired.csv)
+
+在全新目录中依次生成开发集和训练权重，保留已运行目录中的结果。
+
+```bash
+export HF_HUB_OFFLINE=1 PYTHONDONTWRITEBYTECODE=1
+cd reviewer_loop/landmarks
+(cd b2 && python prepare_b2.py data && python checks.py && python train_b2.py)
+(cd b3 && python augment.py && python fit_rotate.py)
+(cd b4 && python cuts.py && python replay_cuts.py)
+```
+
+## 多数据集训练与复测
+
+`train.sh` 训练并保存本次权重，`test.sh` 读取已有权重计算指标。范围为论文表 8、10、12、14、16 的 29 个基线行及其对应的 5 个主方法行。
+
+```text
+vehicle-reproduction/
+├── README.md
+├── scripts/       # train.sh、test.sh、train/、test/、lib/
+├── src/           # models/、baselines/、preprocessing/、evaluation/
+├── datasets/
+├── checkpoints/   # 按论文表、数据集和模型存放权重
+└── results/       # 日志、指标、运行记录
+```
+
+从项目根目录调用，运行环境为 `vehicle-baselines`。训练调用已有模型实现，每次训练独立保存权重、配置、日志和加载所需的预处理信息，电池沿用合并工程中逐折处理好的输入。测试只加载指定权重计算指标，权重缺失时列出模型与原因。数据位于 `datasets/`，模型权重和共享 BGE 位于 `checkpoints/`。日志和指标写入 `results/<运行编号>/`。Conda 环境单独激活。
+
+首次运行可用以下命令核对本机输入路径、数据和归档权重。两条检查命令不进行模型拟合或整集推理。
+
+```bash
+conda activate vehicle-baselines
+bash scripts/train.sh all --check
+bash scripts/test.sh all --check
+```
+
+每次正式调用在终端打印运行目录。训练成功后会打印可以直接复制的测试命令。指定 `--run` 时只读取该训练编号中已完成的数据集，测试结果另存到新的 `test-*` 目录。可用 `RESULTS_ROOT` 将训练和测试输出放到另一块磁盘，两次命令使用同一设置。完整训练会保存多个种子及电池折的模型，可通过 `CHECKPOINTS_ROOT` 指定新训练权重的存放目录。
+
+## 基线模型源码
+
+`src/baselines/` 存放各基线的模型和训练代码。`src/evaluation/baseline/` 存放归档权重的复测脚本和来源记录。
+
+```text
+src/baselines/
+├── scania/   ：表 8，时序网络和传统生存模型
+├── ncmapss/  ：表 10，时序网络、BiLSTM 和 XGBoost
+├── chassis/  ：表 12，run_baselines.py
+├── battery/  ：表 14，train_battery_models.py
+└── aps/      ：表 16，run_baselines.py
+```
+
+在 Linux 或 WSL 上复制整个项目目录时保留相对符号链接（例如使用 tar）。激活运行环境后，在项目根目录调用 `scripts/train.sh` 或 `scripts/test.sh`。
+
+## 论文表与权重目录
+
+```text
+checkpoints/
+├── 08_scania/    ：TimesNet、PatchTST、iTransformer、RSF、SSVM、GBSA、CPH、LSTM、GRU、proposed
+├── 10_ncmapss/   ：TimesNet、PatchTST、iTransformer、BiLSTM、RSF、XGBoost、proposed
+├── 12_chassis/   ：LSTM、CNN、Transformer、PatchTST、proposed
+├── 14_battery/   ：LINEAR、RF、XGBoost、LightGBM、LSTM、Transformer、PatchTST、proposed
+├── 16_aps/       ：LSTM、Transformer、PatchTST、proposed
+└── shared/bge-m3/    ：五个数据集共用的编码器
+```
+
+每个模型目录对应原表一行，`proposed/` 是提出方法。表 8 的主模型保留 seed42，基线按现有种子存放，共用的时序预处理文件在 `preprocessing/`。表 10 的 `RSF/MISSING.txt` 标明原件缺失。表 14 各模型均包含四个 RUL 留出电池折。
+
+## 表 1　统一运行脚本
+
+| 目的 | 命令 | 权重和输出 |
+|---|---|---|
+| 五个数据集跑指标 | `bash scripts/test.sh`（等同于 `bash scripts/test.sh all`） | 加载归档权重，结束时在终端按数据集打印结果表并保存实测指标 |
+| 五个数据集训练 | `bash scripts/train.sh all` | 建立新运行目录，逐数据集训练并保存产物 |
+| 对一次新训练跑指标 | `bash scripts/test.sh all --run <运行编号>` | 读取该次训练的权重及其配套预处理，按相同规则评估 |
+
+## 表 2　各数据集跑指标
+
+| 子系统 | 实验数据 | 故障模式 | 对应实验任务 | 评价指标 | 对应运行指令 |
+|---|---|---|---|---|---|
+| 发动机/动力系统 | SCANIA Component X | 发动机核心部件退化、右删失条件下的故障风险演化 | 生存风险预测、车队级风险排序、RUL 预测 | C-index、IBS、TD-AUC、RMSE、MAE | `bash scripts/test.sh scania` |
+| 发动机/动力系统 | NASA N-CMAPSS DS02 | 复杂工况下发动机退化、剩余寿命衰减 | RUL 预测 | RMSE、NASA-Score | `bash scripts/test.sh ncmapss` |
+| 底盘系统 | 底盘动力学模拟数据 | 正常基准、转向故障、悬架故障、轴承故障、制动故障 | 多故障模式分类识别 | Accuracy、Macro-F1 | `bash scripts/test.sh chassis` |
+| 制动系统 | Scania APS 重构数据 | 正常基准、泄漏、压缩机效率下降、阀门响应延迟、压力波动异常、回路不平衡故障 | 多故障模式分类识别 | Accuracy、Macro-F1 | `bash scripts/test.sh aps` |
+| 电气系统 | NASA Battery | 电池容量衰减、长期非线性退化 | SOH/RUL 退化预测 | Mean MAE、Mean RMSE，分任务报告 | `bash scripts/test.sh battery` |
+
+## 表 3　各数据集训练
+
+| 子系统 | 实验数据 | 故障模式 | 对应实验任务 | 评价指标 | 对应训练指令 |
+|---|---|---|---|---|---|
+| 发动机/动力系统 | SCANIA Component X | 发动机核心部件退化、右删失条件下的故障风险演化 | 生存风险预测、车队级风险排序、RUL 预测 | C-index、IBS、TD-AUC、RMSE、MAE | `bash scripts/train.sh scania` |
+| 发动机/动力系统 | NASA N-CMAPSS DS02 | 复杂工况下发动机退化、剩余寿命衰减 | RUL 预测 | RMSE、NASA-Score | `bash scripts/train.sh ncmapss` |
+| 底盘系统 | 底盘动力学模拟数据 | 正常基准、转向故障、悬架故障、轴承故障、制动故障 | 多故障模式分类识别 | Accuracy、Macro-F1 | `bash scripts/train.sh chassis` |
+| 制动系统 | Scania APS 重构数据 | 正常基准、泄漏、压缩机效率下降、阀门响应延迟、压力波动异常、回路不平衡故障 | 多故障模式分类识别 | Accuracy、Macro-F1 | `bash scripts/train.sh aps` |
+| 电气系统 | NASA Battery | 电池容量衰减、长期非线性退化 | SOH/RUL 退化预测 | Mean MAE、Mean RMSE，分任务报告 | `bash scripts/train.sh battery` |
+
+## 结果文件
+
+| 文件（相对于本次运行目录） | 内容 |
+|---|---|
+| `实测指标.csv` | 当次各数据集的模型、指标、口径和种子；缺项见各组记录 |
+| `scania/表8.csv` | 模型、C-index、IBS、TD-AUC、RMSE、MAE |
+| `<数据集>/metrics.csv`、`<数据集>/console.log` | 各模型实测和运行日志 |
+| `weights/<数据集>/`（指向 `checkpoints/runs/`） | 该次训练的权重与配套文件 |
+
+## 已核对的接入范围
+
+| 论文表 | 每行都与提出方法对照的基线 | 原实验的要求 |
+|---|---|---|
+| 8 · Scania | TimesNet、PatchTST、iTransformer、RSF、SSVM、GBSA、CPH、LSTM、GRU | 各模型依次优先取 seed42、seed1、seed2，沿用原实验车辆划分和评估程序。RMSE、MAE 的口径分别为主模型末次观测 RUL（公式 A）、时序基线末次观测 TTE、经典基线随机快照 RUL。经典基线的 IBS 按原表留空 |
+| 10 · DS02 | TimesNet、PatchTST、iTransformer、BiLSTM、RSF、XGBoost | 主方法使用完整语义 MoE。新入口显式选用与归档匹配的完整三专家实现。原训练程序和提示词的精确版本未完整保存。现存树模型入口含 XGBoost 和普通 RF，论文的 RSF 实现和原权重仍缺 |
+| 12 · 底盘 | LSTM、CNN、Transformer、PatchTST | 使用原五分类数据、400 条验证序列 |
+| 16 · 制动 | LSTM、Transformer、PatchTST | 使用重构的六分类 APS、600 条验证序列 |
+| 14 · 电气 | LINEAR（Ridge）、RF、XGBoost、LightGBM、LSTM、Transformer、PatchTST | 原表 14 为 RUL，按四块留出电池的指标等权平均。对逐循环回归器与 30 循环时序窗口分别标记评估口径。SOH 另表记录可用模型；当前主方法训练入口和归档权重仅支持 RUL |
+
+现有推理和训练来源分别见[逐项论文复现](./src/evaluation/论文对照/README.md)、[已跑通的分类基线](./src/evaluation/baseline/classification/README.md)、[电池基线](./src/evaluation/baseline/battery/README.md)、[Scania 基线](./src/evaluation/baseline/scania/README.md)、[DS02 基线](./src/evaluation/baseline/ncmapss/README.md)。

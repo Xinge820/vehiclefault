@@ -1,0 +1,24 @@
+nohup python -u -m exp.run_scania4ml_update \
+  --run_deephit \
+  --seed 42 \
+  --epochs 100 \
+  --patience 20 \
+  --batch_size 256 \
+  --deephit_num_durations 100 \
+  --deephit_hidden 256 \
+  --deephit_layers 3 \
+  --deephit_dropout 0.3 \
+  --deephit_lr 1e-3 \
+  --deephit_alpha 0.2 \
+  --deephit_sigma 0.1 \
+  --save_path ./checkpoints/deephit_model_best \
+  --train_oper  ./data/scania/train_operational_readouts.csv \
+  --train_tte   ./data/scania/train_tte.csv \
+  --train_spec  ./data/scania/train_specifications.csv \
+  --val_oper    ./data/scania/validation_operational_readouts.csv \
+  --val_spec    ./data/scania/validation_specifications.csv \
+  --val_labels  ./data/scania/validation_labels.csv \
+  --test_oper   ./data/scania/test_operational_readouts.csv \
+  --test_spec   ./data/scania/test_specifications.csv \
+  --test_labels ./data/scania/test_labels.csv \
+  > deephit_best.log 2>&1 &

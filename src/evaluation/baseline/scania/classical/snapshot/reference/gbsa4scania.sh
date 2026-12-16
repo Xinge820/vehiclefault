@@ -1,0 +1,26 @@
+nohup python -u -m exp.run_scania4ml_update \
+  --run_gbsa \
+  --seed 2 \
+  --num_workers 4 \
+  --rformer_win_len 4 \
+  --gbsa_loss coxph \
+  --gbsa_trees 1200 \
+  --gbsa_lr 0.03 \
+  --gbsa_max_depth 3 \
+  --gbsa_subsample 0.8 \
+  --gbsa_min_samples_leaf 10 \
+  --gbsa_min_samples_split 30 \
+  --gbsa_max_features sqrt \
+  --gbsa_risk_mode raw \
+  --gbsa_verbose 1 \
+  --save_path ./checkpoints/gbsa_scania.pt \
+  --train_oper  ./data/scania/train_operational_readouts.csv \
+  --train_tte   ./data/scania/train_tte.csv \
+  --train_spec  ./data/scania/train_specifications.csv \
+  --val_oper    ./data/scania/validation_operational_readouts.csv \
+  --val_spec    ./data/scania/validation_specifications.csv \
+  --val_labels  ./data/scania/validation_labels.csv \
+  --test_oper   ./data/scania/test_operational_readouts.csv \
+  --test_spec   ./data/scania/test_specifications.csv \
+  --test_labels ./data/scania/test_labels.csv \
+  > gbsa_scania_2.log 2>&1 &
