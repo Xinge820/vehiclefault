@@ -2,6 +2,8 @@
 
 ## Scania 随机检查时点实验
 
+[B16 共享表示与 E1 预测信息](reviewer_loop/semantic/shape_router/landmark/retention/README.md)保留双流与语义 Top-1。六种子主 C 为 0.75259，原 TimesNet 为 0.74302，三项校正 p = 0.096。分组选择时间修正后，互换 E1、E2 的平均 NLL 增加 0.000408。共享层单独改动的排序增益未确认，E1 组内排序仍落后。[复核](reviewer_loop/semantic/shape_router/landmark/retention/protocol.md)
+
 [B15 定向和曲折组的预测专长](reviewer_loop/semantic/shape_router/landmark/e12/README.md)沿用 B13 分组，仅追加拟合原 LoRA。六种子主方案 C 为 0.75240，原 TimesNet 为 0.74302，三项校正 p = 0.112。同车差分后 E2 相对共享拟合有改善，E1 未确认。保留 B14 候选与默认实现。[复核](reviewer_loop/semantic/shape_router/landmark/e12/protocol.md)
 
 [B14 形态分组与 E0 专家](reviewer_loop/semantic/shape_router/landmark/e0/README.md)在 B13 上只重估原有 LoRA 参数。六种子全体 C 为 0.75226，原 TimesNet 为 0.74302，均值领先但六项校正后 p = 0.236。E0 在本组的相对损失改善，其他两组也能从它受益，三组分别具备专长的证据仍不足。作为可选开发候选保留。[实现与复现](reviewer_loop/semantic/shape_router/landmark/e0/protocol.md)
