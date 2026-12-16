@@ -1,0 +1,11 @@
+# CPython 3.10 on Linux. Install the appropriate CUDA build of torch first.
+torch==2.9.1
+transformers==4.36.2
+numpy==1.26.4
+scipy==1.15.3
+pandas==2.3.3
+scikit-learn==1.7.2
+scikit-survival==0.25.0
+matplotlib==3.10.8
+joblib==1.5.3
+tqdm==4.67.1
