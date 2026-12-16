@@ -2,6 +2,8 @@
 
 ## Scania 随机检查时点实验
 
+[R2-07 神经生存基线](reviewer_loop/landmarks/r2_07/README.md)按 B10 配置重训六个种子。DeepSurv、DeepHit、Dynamic-DeepHit 的主 C 分别为 0.74825、0.73803、0.74316，SGS-MoE B10 为 0.74996。三项配对比较校正后均未达显著。固定年龄 100 的 S1 结果另表列出。
+
 [R5.4c 时域上界核验](reviewer_loop/horizon_boundary/README.md)核对 12 份历史预处理器。总时长在 510 以内，补上行政性右删失规则后，23,550 辆车的时间、事件和分箱均不变。按检查后 120 步预测的实验另列。
 
 [B26 共同风险监督与 TimesNet 同批次续训](reviewer_loop/semantic/shape_router/landmark/base_target/README.md)六种子主候选 C 为 0.75269，原 TimesNet 为 0.74302，七项校正 p = 0.134。两种模型增加辅助监督后中组先维修方向均下降。保留原实现。
