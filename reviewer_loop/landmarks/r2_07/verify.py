@@ -100,4 +100,4 @@ if __name__ == '__main__':
         path.write_text(rebuilt, encoding='utf-8')
     else:
         assert rebuilt == text, 'Stale result tables'
-    print('Verified 36 runs across three protocols, 210 score rows and 15 paired differences.')
+    print('Verified 36 runs across three protocols, 210 score rows, 15 primary and 3 historical paired differences.')

@@ -9,7 +9,7 @@ from data import ARCH, digest
 
 OUT = HERE/'reports'
 REF = HERE.parents[2]/'semantic/appendix_g/private'
-KEYS = ['C-index', 'IBS', 'TD-AUC', 'RMSE_B', 'MAE_B', 'C_B']
+KEYS = ['C-index', 'IBS', 'TD-AUC', 'RMSE_B', 'MAE_B', 'C_B', 'C_A']
 
 
 def verify_runs():
@@ -65,9 +65,10 @@ def score():
     sys.path.insert(0, str(ARCH))
     import eval4downstream as ev
     ref = None
-    scores, risks = [], {}
+    scores, risks, archived = [], {}, {}
     for name in [*MODELS, 'SGS', 'TimesNet']:
         risks[name] = []
+        archived[name] = []
         for seed in SEEDS:
             path = (PRIVATE/name/f'run{seed}/test.npz' if name in MODELS else REF/f'{name}_{seed}.npz')
             with np.load(path) as p:
@@ -81,26 +82,30 @@ def score():
             assert np.isfinite(S).all() and (np.diff(S, axis=1) <= 0).all() and 0 <= S.min() <= S.max() <= 1
             grid = np.linspace(edges[-1]/20, edges[-1]*.9, 20)
             diff = (d['rul']-np.maximum(t-last, 0))[e == 1]
-            # Derive the additional B ranking symmetrically for all five methods.
+            # Archived risk is -A. Use the unshifted, tail-inclusive -B for the primary ranking.
             mass = -np.diff(S.astype(float), axis=1, prepend=np.ones((len(t), 1)))
             B = mass@((edges[:-1]+edges[1:])/2)+S[:, -1].astype(float)*edges[-1]
             np.testing.assert_allclose(np.maximum(B-last, 0), d['rul'], atol=.001, rtol=0)
-            vals = [ev.concordance_index_fast(r, t, e),
+            c_b = ev.concordance_index_fast(-B, t, e)
+            c_a = ev.concordance_index_fast(r, t, e)
+            vals = [c_b,
                     ev.integrated_brier_score(S, t, e, grid, edges[1:]),
                     np.mean(ev.time_dependent_auc(S, t, e, grid, edges[1:])),
-                    np.sqrt(np.mean(diff**2)), np.mean(abs(diff)), ev.concordance_index_fast(-B, t, e)]
+                    np.sqrt(np.mean(diff**2)), np.mean(abs(diff)), c_b, c_a]
             assert np.isfinite(vals).all()
             if name not in MODELS:
-                np.testing.assert_allclose(vals[:5], d['score'], atol=1e-6, rtol=0)
-            risks[name].append(r)
+                np.testing.assert_allclose([c_a, *vals[1:5]], d['score'], atol=1e-6, rtol=0)
+            risks[name].append(-B)
+            archived[name].append(r)
             scores.append(dict(model=name, seed=seed, **dict(zip(KEYS, vals))))
     df = pd.DataFrame(scores)
     df.to_csv(OUT/'scores.csv', index=False)
     print(df.groupby('model')[KEYS].mean().round(7))
-    paired(df, risks, ref)
+    paired(df, risks, ref, 'C_B', 'paired.csv')
+    paired(df, archived, ref, 'C_A', 'paired_A.csv')
 
 
-def paired(df, risks, d):
+def paired(df, risks, d, metric, filename):
     # Every bootstrap weight is shared across all 3 seeds and models.
     order = d['id'].argsort()
     t, e = d['time'][order], d['event'][order].astype(bool)
@@ -111,7 +116,7 @@ def paired(df, risks, d):
         return ((delta > 0)+.5*(delta == 0)).sum(axis=0)*pairs
     base = credit('SGS')
     mat = [(base-credit(m)).astype('f') for m in MODELS]
-    idx = df.pivot(index='seed', columns='model', values='C-index')
+    idx = df.pivot(index='seed', columns='model', values=metric)
     observed = np.stack([idx.SGS-idx[m] for m in MODELS])
     point = observed.mean(1)
     np.testing.assert_allclose([q.sum(dtype=float)/pairs.sum()/3 for q in mat], point, atol=1e-10, rtol=0)
@@ -132,8 +137,8 @@ def paired(df, risks, d):
     lo, hi = np.quantile(draws, [.025, .975], axis=0)
     result = pd.DataFrame(dict(baseline=list(MODELS), delta=point, low=lo, high=hi, p=p,
                                holm=adj, wins=(observed > 0).sum(1)))
-    result.to_csv(OUT/'paired.csv', index=False)
-    print(result.to_string(index=False))
+    result.to_csv(OUT/filename, index=False)
+    print(metric, result.to_string(index=False))
 
 
 if __name__ == '__main__':

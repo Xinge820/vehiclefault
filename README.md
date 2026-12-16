@@ -2,7 +2,7 @@
 
 ## Scania 随机检查时点实验
 
-[投稿表 3 同划分补跑](reviewer_loop/landmarks/r2_07/README.md)另列末次记录场景。三种子 Dynamic-DeepHit 的 C-index 为 0.96079，投稿权重回放为 0.95354，差异未达显著。维修车恒零预测的时间误差低于五个训练模型。与下方随机检查时点开发验证分开报告。
+[投稿表 3 同划分补跑](reviewer_loop/landmarks/r2_07/README.md)另列末次记录场景。按公式 B 排序，三种子 Dynamic-DeepHit 的 C-index 为 0.96074，SGS-MoE 投稿权重回放为 0.95357，差异未达显著。维修车恒零预测的时间误差低于五个训练模型。与下方随机检查时点开发验证分开报告。
 
 [R2-07 神经生存基线](reviewer_loop/landmarks/r2_07/README.md)按 B10 配置重训六个种子。DeepSurv、DeepHit、Dynamic-DeepHit 的主 C 分别为 0.74825、0.73803、0.74316，SGS-MoE B10 为 0.74996。三项配对比较校正后均未达显著。固定年龄 100 的 S1 结果另表列出。
 
